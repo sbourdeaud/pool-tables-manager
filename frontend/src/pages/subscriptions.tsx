@@ -102,7 +102,8 @@ export function SubscriptionsPage() {
         <CardContent className="space-y-2">
           {!loading && subs.length === 0 && <p className="text-sm text-muted-foreground">{t('No subscriptions yet.')}</p>}
           {subs.map((s) => {
-            const days = Math.floor((Date.now() - new Date(s.active_from).getTime()) / DAY_MS)
+            const periodStart = s.current_period_start || s.active_from
+            const days = Math.floor((Date.now() - new Date(periodStart).getTime()) / DAY_MS)
             const due = days >= 30
             return (
               <div
@@ -115,7 +116,7 @@ export function SubscriptionsPage() {
                 <div className="min-w-0">
                   <p className={cn('truncate text-sm font-semibold', due && 'text-destructive')}>{s.patronName || t('Unknown')}</p>
                   <p className="text-xs text-muted-foreground">
-                    {t('{amount}/month · started {date} ({days} days ago)', { amount: money(s.monthly_fee_cents, currency), date: new Date(s.active_from).toLocaleDateString(), days })}
+                    {t('{amount}/month · started {date} ({days} days ago)', { amount: money(s.monthly_fee_cents, currency), date: new Date(periodStart).toLocaleDateString(), days })}
                     {due && ` · ${t('DUE FOR RENEWAL')}`}
                   </p>
                 </div>

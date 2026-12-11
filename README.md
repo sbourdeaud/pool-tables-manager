@@ -25,7 +25,7 @@ ordering and reporting — with a modern React UI and a French VAT (TVA) complia
 - **Drink Ordering**: Categorised menu (cold / warm / alcoholic / other) that players can order from their phone (PIN-protected); staff fulfil orders from the dashboard queue with an audio notification
 - **QR Codes**: Every active table shows a QR code linking to its player view, with a configurable public hostname
 - **Multiple Dashboard Layouts**: Collapsible sections with an icon navigator, or one table type per tab with drag-to-reorder — configurable in Settings
-- **Reporting**: Financial reports by day/week/month/quarter/year with charts, PDF/Excel export and email delivery
+- **Reporting**: Financial reports by day/week/month/quarter/year with charts, PDF/Excel export and email delivery; financial, VAT and day-close figures all count sales when they are paid (checkout or player settlement)
 - **Database Backups**: one-click export of a consistent, compressed snapshot and transactional restore — Admin → Database Backup
 - **Optional Payments (POS)**: cash and card-terminal payments with split payers and change, payment methods on receipts, cash-shift reconciliation, refunds with **VAT credit notes (avoir)**, day-close reconciliation tied to accounting closures, and per-method CSV export — off by default, enable in Settings
 - **French VAT (TVA) Compliance**: Per-item VAT rates, anti-tamper audit trail, sequential receipts, a VAT report with CSV ledger export, and period closures — see [VAT-COMPLIANCE.md](VAT-COMPLIANCE.md)
@@ -48,7 +48,15 @@ ordering and reporting — with a modern React UI and a French VAT (TVA) complia
 
 ![Dashboard in dark theme](docs/screenshots/dashboard-dark.png)
 
-**Admin panel** — drinks menu, table types & inventory, subscriptions, reports and settings:
+**Dashboard tile backgrounds** — each table type can use a flag, a top-down table image or an uploaded picture, with an adjustable gradient transparency (Admin → Table Types & Inventory):
+
+![Dashboard with flag backgrounds](docs/screenshots/dashboard-overlays-flags.png)
+
+Top-down American 9 ft, snooker, English pool bar-box and French carom tables at 80% gradient transparency:
+
+![Dashboard with top-down table backgrounds](docs/screenshots/dashboard-overlays-tables.png)
+
+**Admin panel** — drinks menu, table types & inventory, subscriptions, cash & payments, waiting list, reports, venue calendar, settings and database backup:
 
 ![Admin panel](docs/screenshots/admin-panel.png)
 
@@ -60,7 +68,7 @@ ordering and reporting — with a modern React UI and a French VAT (TVA) complia
 
 ![Drink menu management with categories](docs/screenshots/drinks-menu.png)
 
-**Table inventory** — selectable table-type icons, inline renumbering, maintenance mode and ordered type groups:
+**Table inventory** — selectable table-type ball icons, tile backgrounds, inline renumbering, maintenance mode and ordered type groups:
 
 ![Table inventory](docs/screenshots/table-inventory.png)
 
@@ -68,7 +76,7 @@ ordering and reporting — with a modern React UI and a French VAT (TVA) complia
 
 ![Settings page](docs/screenshots/settings.png)
 
-**Financial reports** — revenue summary with pie and time-series charts:
+**Financial reports** — revenue by table type, drinks and subscriptions with a distribution chart, plus a revenue-over-time chart for multi-day periods; invoices and utilization tabs alongside:
 
 ![Financial reports](docs/screenshots/reports-financial.png)
 

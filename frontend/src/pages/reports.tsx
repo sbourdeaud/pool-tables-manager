@@ -250,6 +250,11 @@ export function ReportsPage() {
     pdf.text(t('  Drinks/Bar: {amount}', { amount: money(report.drinksTotal, currency) }), margin + 10, y)
     y += 6
     pdf.text(t('  Subscriptions: {amount}', { amount: money(report.subscriptionsTotal, currency) }), margin + 10, y)
+    for (const [label, amount] of [[t('Discounts'), report.discountsTotal], [t('Refunds (credit notes)'), report.refundsTotal]] as const) {
+      if (!amount) continue
+      y += 6
+      pdf.text(`  ${label}: -${money(amount, currency)}`, margin + 10, y)
+    }
 
     const addChartImage = (chart: Chart | null | undefined, title: string, newPage: boolean) => {
       if (!chart) return
@@ -284,6 +289,7 @@ export function ReportsPage() {
       ...Object.entries(report.byTableType || {}).map(([name, amount]) => [t('{name} Tables', { name }), amount / 100]),
       [t('Bar/Drinks'), report.drinksTotal / 100],
       [t('Subscriptions'), report.subscriptionsTotal / 100],
+      ...(report.discountsTotal ? [[t('Discounts'), -report.discountsTotal / 100]] : []),
       ...(report.refundsTotal ? [[t('Refunds (credit notes)'), -report.refundsTotal / 100]] : []),
       ...Object.entries(report.byPaymentMethod || {}).map(([method, amount]) => [t('Paid by {method}', { method }), amount / 100]),
     ]
@@ -313,6 +319,8 @@ export function ReportsPage() {
         byTableType: report.byTableType,
         drinksTotal: report.drinksTotal,
         subscriptionsTotal: report.subscriptionsTotal,
+        discountsTotal: report.discountsTotal,
+        refundsTotal: report.refundsTotal,
       },
     })
     setSending(false)
@@ -463,6 +471,12 @@ export function ReportsPage() {
                 <span>{t('Subscriptions')}</span>
                 <span className="font-semibold">{money(report.subscriptionsTotal, currency)}</span>
               </div>
+              {report.discountsTotal != null && report.discountsTotal > 0 && (
+                <div className="flex items-center justify-between rounded-lg border bg-muted/30 px-4 py-2 text-sm">
+                  <span>{t('Discounts')}</span>
+                  <span className="font-semibold text-destructive">-{money(report.discountsTotal, currency)}</span>
+                </div>
+              )}
               {report.refundsTotal != null && report.refundsTotal > 0 && (
                 <div className="flex items-center justify-between rounded-lg border bg-muted/30 px-4 py-2 text-sm">
                   <span>{t('Refunds (credit notes)')}</span>

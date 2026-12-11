@@ -33,14 +33,16 @@ El panel es el centro de control para gestionar todas las mesas.
 
 ### Visualización de las mesas
 
-Las mesas se agrupan por tipo (Americana, Pool, Snooker, Francesa, …) y se muestran en mosaicos con indicadores de bandera y colores:
+Las mesas se agrupan por tipo (Americana, Pool inglés, Snooker, Carambola, Pirámide, …) con iconos de tipo seleccionables y mosaicos de colores:
 - **Mosaicos verdes** = Mesas disponibles
 - **Mosaicos rojos** = Sesiones activas
+- Cada tipo de mesa puede mostrar un **fondo de mosaico** (una bandera, una mesa vista desde arriba o una imagen subida) bajo
+  el tono verde/rojo — consulta [Tipos de mesa e inventario](#table-types--inventory)
 - Las mesas en mantenimiento no aparecen en el panel (gestiónalas en Admin → Tipos de mesa e inventario)
 
 Hay dos diseños disponibles (selecciona uno en **Ajustes → Diseño del panel**):
 
-- **Secciones** (predeterminado) — todos los tipos se muestran en grupos plegables. Una fila de **banderas en la parte superior** permite ir a un tipo (y expandirlo); usa la flecha de un grupo para plegarlo. El estado plegado se recuerda en este dispositivo.
+- **Secciones** (predeterminado) — todos los tipos se muestran en grupos plegables. Una fila de **iconos de tipo en la parte superior** permite ir a un tipo (y expandirlo); usa la flecha de un grupo para plegarlo. El estado plegado se recuerda en este dispositivo.
 - **Pestañas** — un tipo de mesa por pestaña; arrastra el **control de arrastre** junto a una pestaña para reordenarlas.
 
 En ambos diseños puedes reordenar los grupos de tipos de mesa: en el modo Secciones, arrastra el **control ⋮⋮** a la izquierda del encabezado de un grupo. El orden se guarda para todos los dispositivos del personal y también se usa en el panel de estado público.
@@ -181,6 +183,8 @@ Cuando un jugador quiere irse mientras los demás siguen jugando:
 
 **Qué sucede:**
 - Los artículos seleccionados se quitan de la cuenta o se reduce su cantidad
+- El tiempo de mesa y los artículos liquidados cuentan como ventas en los informes Financiero y de IVA en el momento
+  en que el jugador liquida (no se vuelven a contar al cobrar)
 - El número de jugadores disminuye en 1
 - La vista de los jugadores restantes se actualiza automáticamente
 - Se puede imprimir un recibo
@@ -219,11 +223,12 @@ Las suscripciones son membresías prepagadas que ofrecen descuentos en los cargo
 
 1. Abre el menú (☰)
 2. Haz clic en **Suscripciones**
-3. Consulta todas las suscripciones activas, con:
+3. Consulta todas las suscripciones, con:
    - Nombre del jugador
-   - Fecha de inicio
-   - Fecha de finalización
-   - Estado actual
+   - Cuota mensual
+   - Inicio del periodo de facturación actual y los días transcurridos
+   - **DUE FOR RENEWAL** una vez transcurridos 30 días — haz clic en **Renovar** para iniciar un nuevo periodo de facturación
+     (la fecha de inicio original se conserva para los informes de ingresos)
 
 ### Usar las suscripciones
 
@@ -283,6 +288,14 @@ Accede desde el menú (☰) → **Panel de administración**
 
 **Gestionar los tipos de mesa:**
 - Añadir tipos de mesa nuevos (por ejemplo, «Billar», «Carambola»)
+- Elegir el icono que se muestra para el tipo en el panel y en las vistas públicas: una bola 9 (Americana), una bola mitad
+  amarilla/mitad roja (Pool inglés), una bola rosa (Snooker), una bola amarilla (Carambola) o una bola blanca (Pirámide)
+- Elegir un **fondo de mesa** para los mosaicos del tipo en el panel y en el tablero de estado: una bandera (Estados Unidos,
+  Reino Unido, Unión Europea, Francia), una mesa vista desde arriba (americana de 9 pies, mesa de bar de pool inglés,
+  snooker, carambola francesa) o una imagen JPEG/PNG/WebP subida (hasta 5 MB). Las banderas y las fotos rellenan el mosaico;
+  las imágenes de mesas conservan sus proporciones, ancladas en la parte superior del mosaico, y los mosaicos más altos (ocupados) muestran el
+  color de estado liso debajo. El control deslizante de **transparencia del degradado** determina cuánto se ve de la imagen
+  a través del tono verde/rojo
 - Definir tarifas por hora en tu moneda
 - Definir el **tipo de IVA** aplicado a los cargos por tiempo de ese tipo de mesa (20 %, 10 % o 0 % — consulta [Informes de IVA (TVA)](#vat-tva-reporting--france))
 - Editar o eliminar tipos existentes
@@ -292,7 +305,7 @@ Accede desde el menú (☰) → **Panel de administración**
 - **Renumerar:** haz clic en el **lápiz** junto al número de mesa, escribe el nuevo número y pulsa Enter (si el número ya está en uso, se rechaza y aparece un mensaje explicativo)
 - **Eliminar mesas:** elimina las mesas que no se usen
 - **Activar el modo de mantenimiento:** desactiva temporalmente las mesas; al volver a poner una mesa en servicio, se restablece el contador de uso desde el último mantenimiento
-- **Ordenar los tipos:** usa los botones **↑/↓** de cada tipo para cambiar el orden que aparece en el panel, las pestañas y el navegador de banderas, así como en el panel de estado público
+- **Ordenar los tipos:** usa los botones **↑/↓** de cada tipo para cambiar el orden que aparece en el panel, las pestañas y el navegador de iconos, así como en el panel de estado público
 
 **Operaciones en lote:**
 - Añadir varias mesas del mismo tipo (de 1 a 50 a la vez)
@@ -339,7 +352,7 @@ Accede desde el menú (☰) → **Ajustes**
 
 - **Nombre de la aplicación:** nombre que aparece en el encabezado (por ejemplo, «Joe's Pool Hall»)
 - **URL base pública:** nombre de host/IP o FQDN que se usa al generar los códigos QR de las mesas (consulta [Códigos QR](#qr-codes)); déjalo en blanco para usar la dirección desde la que estás navegando
-- **Diseño del panel:** Secciones (grupos plegables + navegador de banderas) o Pestañas (un tipo por pestaña)
+- **Diseño del panel:** Secciones (grupos plegables + navegador de iconos) o Pestañas (un tipo por pestaña)
 - **Idioma:** English, Français, Deutsch, Español o Italiano — cambia la interfaz en este dispositivo (también se puede seleccionar desde el encabezado, la página de mesa para jugadores y el panel de estado público)
 - **Moneda:** $ (USD), € (EUR) o £ (GBP)
 - **Descuento para abonados:** porcentaje de descuento (0-100 %)
@@ -420,24 +433,30 @@ Genera informes detallados de ingresos para cualquier periodo.
 
 **Contenido del informe:**
 
-1. **Ingresos totales** - Todas las fuentes combinadas
+1. **Ingresos totales** - Todas las fuentes combinadas: tiempo de mesa + bar/bebidas − descuentos + suscripciones −
+   reembolsos
 
-2. **Ingresos por tipo de mesa**
+2. **Ingresos por tipo de mesa** - el tiempo de mesa realmente cobrado en el cobro o la liquidación, por tipo
    - Pool americano: €X
    - Pool: €X
    - Snooker: €X
    - Francesa: €X
 
-3. **Ingresos por bebidas y artículos** - Ventas de alimentos y bebidas
+3. **Bar/bebidas** - Bebidas y cargos personalizados que se pagaron
 
-4. **Ingresos por suscripciones** - Suscripciones activas durante el periodo
+4. **Descuentos** - Descuentos aplicados en el cobro (se muestran cuando los hay)
 
-5. **Análisis de series temporales** (informes de semana/mes/trimestre/año)
+5. **Suscripciones** - Ingresos estimados por suscripciones: cada cuota mensual se prorratea según los días del
+   periodo en que la suscripción estuvo activa (un mes completo cuenta la cuota entera; un solo día, aproximadamente 1/30)
+
+6. **Reembolsos (notas de crédito)** y **Pagado en efectivo/tarjeta** (cuando los pagos están activados)
+
+7. **Análisis de series temporales** (informes de semana/mes/trimestre)
    - Tendencias de ingresos a lo largo del tiempo
    - Análisis por día de la semana
    - Identificación de las horas de mayor actividad
 
-6. **Detalles diarios** (solo informes diarios)
+8. **Detalles diarios** (solo informes diarios)
    - Desglose de cada sesión
    - Uso de las mesas por sesión
    - Detalles por artículo
@@ -445,14 +464,17 @@ Genera informes detallados de ingresos para cualquier periodo.
 
 ### Comprender los informes
 
+Las ventas cuentan **cuando se pagan**, con la misma regla que el informe de IVA, los recibos y el cierre del día:
+
 **Qué se incluye:**
-- Cargos de mesa de las sesiones completadas
-- Todos los artículos del menú y cargos personalizados
-- Ingresos por suscripciones
+- Todo lo pagado en el **cobro**, con la fecha de su recibo (tiempo de mesa, artículos del menú, cargos personalizados y
+  descuentos)
+- El tiempo de mesa y los artículos pagados mediante la **liquidación** de un jugador, con la fecha en que el jugador liquidó
+- Ingresos por suscripciones (estimación prorrateada)
 
 **Qué se excluye:**
-- Sesiones activas (en curso)
-- Asientos contables de liquidaciones (son ajustes internos)
+- Los artículos que siguen en cuentas abiertas — cuentan una vez que se cobra la cuenta
+- Las sesiones finalizadas sin cobro (no se emitió ningún recibo)
 - Mesas en mantenimiento o en pausa
 
 **Carga automática:** El informe del día actual se genera automáticamente al abrir la página Informes.
@@ -472,7 +494,11 @@ La pestaña **IVA / TVA** de la página Informes prepara tu declaración periód
    - Total HT (sin IVA)
    - TVA (importe de IVA)
    - Total TTC (con IVA)
-3. Debajo de la tabla aparece un desglose por categoría (tiempo de mesa, bebidas, descuentos y otros).
+3. Debajo de la tabla aparece un desglose por categoría (tiempo de mesa, bebidas, descuentos, reembolsos y otros).
+
+Las ventas se contabilizan **cuando se pagan**: en el cobro (con la fecha del recibo) o cuando un jugador liquida
+su parte. Los artículos de una cuenta que sigue abierta no se incluyen hasta que se cobra, de modo que una sesión
+que se prolonga más allá de la medianoche al final de un periodo se declara en el periodo en que se paga.
 
 ### Cerrar un periodo
 
@@ -489,7 +515,7 @@ Haz clic en **Exportar libro CSV** para descargar cada línea de venta del perio
 ### Mantener la precisión de los informes de IVA
 
 - Define correctamente en Admin el tipo de IVA de cada bebida y tipo de mesa (consulta [Gestión del menú de bebidas](#drink-menu-management) y [Tipos de mesa e inventario](#table-types--inventory)).
-- **Usa siempre «✓ Cobrar» → Completar pago** para finalizar las sesiones que generaron ingresos — así se registra el cargo por tiempo de mesa y se emite un recibo secuencial. Si finalizas una sesión de otra manera, ese cargo por tiempo de mesa no se incluirá en el informe de IVA.
+- **Usa siempre «✓ Cobrar» → Completar pago** para finalizar las sesiones que generaron ingresos — así se registra el cargo por tiempo de mesa y se emite un recibo secuencial. Las sesiones finalizadas de cualquier otra manera no tienen recibo y quedan fuera de los informes de IVA y Financiero.
 - Completa la **Información fiscal / legal** en Ajustes (SIRET, número de IVA, régimen de IVA, etc.) para tenerla disponible al presentar la declaración.
 
 ---

@@ -126,6 +126,7 @@ model Subscription {
   plan_name         String
   monthly_fee_cents Int
   active_from       DateTime
+  current_period_start DateTime? @db.Timestamptz
   active_until      DateTime?
   auto_renew        Boolean  @default(true)
   createdAt         DateTime @default(now()) @map("created_at")

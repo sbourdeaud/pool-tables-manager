@@ -74,9 +74,10 @@ certificate**, and a tax auditor may still require further justification.
 ### 2.4 Archivage (archival / export)
 
 - `GET /api/reports/vat/export` produces a CSV export of every non-voided
-  sale line in a given period (date, session, type, description, quantity,
-  unit price, VAT rate, VAT amount, HT amount) — suitable for handing to an
-  accountant or for long-term archival outside the live database.
+  sale line **paid** in a given period (date of payment, session, type,
+  description, quantity, unit price, VAT rate, VAT amount, HT amount) —
+  suitable for handing to an accountant or for long-term archival outside
+  the live database.
 - `POST /api/closures` snapshots the full VAT breakdown for a period
   (`totals_json`, HT/VAT/TTC totals) into the `ClosurePeriod` table at the
   moment of closing, independent of later report recomputation.
@@ -91,6 +92,7 @@ certificate**, and a tax auditor may still require further justification.
 | Soft-void / correction audit trail instead of hard delete/update | Automatic (server-side) |
 | Sequential, gap-free receipt numbering per calendar year | Automatic at "Complete Payment" (checkout) |
 | TVA (VAT) report by period (day/month/quarter/year), broken down by rate and category | Admin → Reports → **VAT / TVA** tab |
+| Sales counted when paid: at checkout (dated by the receipt) or when a player settles their share; open tabs are excluded until paid. The Financial report and day close use the same rule | Automatic (server-side, `backend/src/sales-ledger.js`) |
 | CSV export of the underlying VAT ledger | Admin → Reports → **VAT / TVA** tab → "Export CSV ledger" |
 | Period closure / lock (prevents later deletion of filed data) | Admin → Reports → **VAT / TVA** tab → "Close period" |
 | Fiscal identity fields (legal name, SIRET/SIREN, TVA number, address, VAT regime, declaration periodicity) | Admin → Settings → "Fiscal / Legal Information" |
@@ -108,15 +110,29 @@ certificate**, and a tax auditor may still require further justification.
    rental charges are only durably persisted as a VAT-tagged sale when a
    session is ended via the **"✓ Checkout" → Complete Payment** flow (which
    also issues the sequential receipt). Ending a session via a raw "End
-   Session" admin action does **not** record a table-time sale line, so it
-   will be absent from the VAT report and from the receipt sequence. Always
-   use Checkout for sessions that generated revenue.
-3. **Checkout quantity adjustments are cosmetic.** In the checkout modal,
-   changing an item's quantity field updates the on-screen total only; it is
-   not sent to the server or reflected in the persisted sale. This is a
-   pre-existing issue, unrelated to VAT, that should be fixed separately if
-   you rely on adjusting quantities at checkout time.
-4. **This is not a certified NF525 cash register system.** If your business
+   Session" admin action does **not** record a table-time sale line or
+   issue a receipt, so nothing from that session (table time or items) is
+   reported as a sale. Always use Checkout for sessions that generated
+   revenue.
+3. **Player settlements are reported but have no receipt of their own.**
+   When a player settles their share and leaves early, the settled table
+   time and items are reported as sales at the time of settlement, but no
+   separate sequential receipt or POS payment record is issued for that
+   payment yet; the final checkout receipt covers only the remaining tab.
+4. **Periods closed before the "when paid" rule.** Earlier versions counted
+   a sale when an item was added to a tab (including open tabs) and
+   subtracted player settlements instead of counting them. The totals
+   snapshotted by **Close period** for periods closed under the old rule are
+   kept unchanged, so reloading the report for such a period may show
+   different figures than its closure snapshot. Use the snapshot (or the CSV
+   exported at the time) for declarations already filed.
+5. **Archived classic client: checkout quantity adjustments are cosmetic.**
+   The current UI's checkout dialog has no quantity fields — correct items on
+   the tab before checkout (each correction is soft-voided with an audit
+   trail). In the archived classic client (`/classic`), changing an item's
+   quantity in the checkout modal updates the on-screen total only; it is not
+   sent to the server or reflected in the persisted sale.
+6. **This is not a certified NF525 cash register system.** If your business
    circumstances require a certified system (consult your
    expert-comptable), this application's self-attestation may not be
    sufficient and a commercially certified product or module may be

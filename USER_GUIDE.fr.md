@@ -33,14 +33,16 @@ Le tableau de bord est votre espace central pour gérer toutes les tables.
 
 ### Affichage des tables
 
-Les tables sont regroupées par type (américain, pool, snooker, français, …) avec des badges de drapeau et des tuiles de couleur :
+Les tables sont regroupées par type (américain, pool anglais, snooker, carambole, pyramide, …) avec des icônes de type au choix et des tuiles de couleur :
 - **Tuiles vertes** = Tables disponibles
 - **Tuiles rouges** = Sessions en cours
+- Chaque type de table peut afficher un **fond de tuile** (un drapeau, une table vue de dessus ou une image
+  importée) sous la teinte verte/rouge — voir [Types de tables et inventaire](#table-types--inventory)
 - Les tables en maintenance sont masquées dans le tableau de bord (gérez-les dans Admin → Types de tables et inventaire)
 
 Deux présentations sont disponibles (à choisir dans **Paramètres → Disposition du tableau de bord**) :
 
-- **Sections** (par défaut) — tous les types sont présentés dans des groupes repliables. Une rangée de **drapeaux en haut** permet d’accéder directement à un type (et de le déplier) ; utilisez le chevron du groupe pour le replier. L’état des groupes repliés est mémorisé sur cet appareil.
+- **Sections** (par défaut) — tous les types sont présentés dans des groupes repliables. Une rangée d’**icônes de type en haut** permet d’accéder directement à un type (et de le déplier) ; utilisez le chevron du groupe pour le replier. L’état des groupes repliés est mémorisé sur cet appareil.
 - **Onglets** — un type de table par onglet ; faites glisser la **poignée** à côté d’un onglet pour réorganiser les onglets.
 
 Dans les deux présentations, vous pouvez réorganiser les groupes de types de tables : en mode Sections, faites glisser la **poignée ⋮⋮** à gauche de l’en-tête d’un groupe. L’ordre est enregistré pour tous les appareils du personnel et est également utilisé sur le tableau de statut public.
@@ -181,6 +183,8 @@ Lorsqu’un joueur souhaite partir alors que les autres continuent de jouer :
 
 **Déroulement :**
 - Les articles sélectionnés sont retirés de l’addition ou leur quantité est réduite
+- Le temps de table et les articles réglés sont comptés comme ventes dans les rapports financiers et de
+  TVA au moment où le joueur règle (ils ne sont pas comptés une seconde fois à l’encaissement)
 - Le nombre de joueurs diminue de 1
 - L’affichage des joueurs restants est mis à jour automatiquement
 - Un reçu peut être imprimé
@@ -219,11 +223,12 @@ Les abonnements sont des adhésions prépayées qui donnent droit à des remises
 
 1. Ouvrez le menu (☰)
 2. Cliquez sur **Abonnements**
-3. Consultez tous les abonnements actifs, avec :
+3. Consultez tous les abonnements, avec :
    - Le nom du joueur
-   - La date de début
-   - La date de fin
-   - Le statut actuel
+   - Le tarif mensuel
+   - Le début de la période de facturation en cours et le nombre de jours écoulés
+   - **À RENOUVELER** une fois 30 jours écoulés — cliquez sur **Renouveler** pour démarrer une nouvelle
+     période de facturation (la date de début d’origine est conservée pour les rapports de recettes)
 
 ### Utiliser les abonnements
 
@@ -283,6 +288,16 @@ Accès via le menu (☰) → **Panneau d’administration**
 
 **Gérer les types de tables :**
 - Ajouter des types de tables (par ex. « Billard », « Carambole »)
+- Choisir l’icône affichée pour le type dans le tableau de bord et les vues publiques : une bille 9
+  (américain), une bille mi-jaune/mi-rouge (pool anglais), une bille rose (snooker), une bille jaune
+  (carambole) ou une bille blanche (pyramide)
+- Choisir un **fond de table** pour les tuiles du type dans le tableau de bord et le tableau de statut : un
+  drapeau (États-Unis, Royaume-Uni, Union européenne, France), une table vue de dessus (américaine 9 pieds,
+  table de bar de pool anglais, snooker, carambole française) ou une image JPEG/PNG/WebP importée (jusqu’à
+  5 Mo). Les drapeaux et les photos remplissent la tuile ; les images de table conservent leurs proportions,
+  alignées en haut de la tuile, et les tuiles plus hautes (occupées) affichent la couleur de statut unie en
+  dessous. Le curseur de **transparence du dégradé** règle la part de l’image visible à travers la teinte
+  verte/rouge
 - Définir les tarifs horaires dans votre devise
 - Définir le **taux de TVA** appliqué aux frais de temps de jeu de ce type de table (20 %, 10 % ou 0 % — voir [Rapports TVA](#vat-tva-reporting--france))
 - Modifier ou supprimer des types existants
@@ -292,7 +307,7 @@ Accès via le menu (☰) → **Panneau d’administration**
 - **Renuméroter :** cliquez sur le **crayon** à côté d’un numéro de table, saisissez le nouveau numéro et appuyez sur Entrée (un numéro déjà utilisé est refusé avec un message explicatif)
 - **Supprimer des tables :** supprimer les tables inutilisées
 - **Activer le mode maintenance :** désactiver temporairement des tables ; leur remise en service réinitialise leur compteur d’utilisation depuis la dernière maintenance
-- **Réordonner les types :** utilisez les boutons **↑/↓** sur chaque type pour modifier l’ordre affiché dans le tableau de bord, dans les onglets/le navigateur par drapeaux et sur le tableau de statut public
+- **Réordonner les types :** utilisez les boutons **↑/↓** sur chaque type pour modifier l’ordre affiché dans le tableau de bord, dans les onglets/le navigateur par icônes et sur le tableau de statut public
 
 **Opérations groupées :**
 - Ajouter plusieurs tables du même type (de 1 à 50 à la fois)
@@ -339,7 +354,7 @@ Accès via le menu (☰) → **Paramètres**
 
 - **Nom de l’application :** nom affiché dans l’en-tête (par ex. « Joe’s Pool Hall »)
 - **URL publique de base :** nom d’hôte/adresse IP ou FQDN utilisé pour générer les codes QR des tables (voir [Codes QR](#qr-codes)) ; laissez le champ vide pour utiliser l’adresse depuis laquelle vous naviguez actuellement
-- **Disposition du tableau de bord :** Sections (groupes repliables + navigateur par drapeaux) ou Onglets (un type par onglet)
+- **Disposition du tableau de bord :** Sections (groupes repliables + navigateur par icônes) ou Onglets (un type par onglet)
 - **Langue :** English, Français, Deutsch, Español ou Italiano — modifie l’interface sur cet appareil (également sélectionnable depuis l’en-tête, la page des tables côté joueur et le tableau de statut public)
 - **Devise :** $ (USD), € (EUR) ou £ (GBP)
 - **Remise abonné :** pourcentage de remise (0-100 %)
@@ -420,24 +435,32 @@ Générez des rapports détaillés sur les recettes pour toute période.
 
 **Contenu du rapport :**
 
-1. **Chiffre d’affaires total** - Toutes les sources cumulées
+1. **Chiffre d’affaires total** - Toutes les sources cumulées : temps de table + bar/boissons − remises +
+   abonnements − remboursements
 
-2. **Recettes par type de table**
+2. **Recettes par type de table** - le temps de table réellement facturé à l’encaissement ou lors d’un
+   règlement, par type
    - Billard américain : X €
    - Pool : X €
    - Snooker : X €
    - Billard français : X €
 
-3. **Recettes des boissons/articles** - Ventes de nourriture et de boissons
+3. **Bar/boissons** - Boissons et frais personnalisés qui ont été payés
 
-4. **Recettes des abonnements** - Abonnements actifs pendant la période
+4. **Remises** - Remises accordées à l’encaissement (affichées s’il y en a)
 
-5. **Analyse chronologique** (rapports hebdomadaires/mensuels/trimestriels/annuels)
+5. **Abonnements** - Recettes estimées des abonnements : chaque tarif mensuel est réparti au prorata des
+   jours de la période pendant lesquels l’abonnement était actif (un mois complet compte le tarif entier,
+   une seule journée environ 1/30)
+
+6. **Remboursements (avoirs)** et **Payé en espèces/par carte** (lorsque les Paiements sont activés)
+
+7. **Analyse chronologique** (rapports hebdomadaires/mensuels/trimestriels)
    - Évolution des recettes au fil du temps
    - Analyse par jour de la semaine
    - Repérage des heures de pointe
 
-6. **Détails quotidiens** (rapports journaliers uniquement)
+8. **Détails quotidiens** (rapports journaliers uniquement)
    - Détail de chaque session
    - Utilisation des tables par session
    - Détail par article
@@ -445,14 +468,18 @@ Générez des rapports détaillés sur les recettes pour toute période.
 
 ### Comprendre les rapports
 
+Les ventes sont comptées **au moment où elles sont payées**, selon la même règle que le rapport de TVA,
+les reçus et la clôture de journée :
+
 **Éléments inclus :**
-- Frais de table des sessions terminées
-- Tous les articles de la carte et les frais personnalisés
-- Recettes des abonnements
+- Tout ce qui est payé à l’**encaissement**, daté selon son reçu (temps de table, articles de la carte,
+  frais personnalisés et remises)
+- Le temps de table et les articles payés lors d’un **règlement** de joueur, datés au moment du règlement
+- Recettes des abonnements (estimation au prorata)
 
 **Éléments exclus :**
-- Sessions actives (en cours)
-- Écritures comptables des règlements (ajustements internes)
+- Articles encore sur des additions ouvertes — ils sont comptés une fois l’addition encaissée
+- Sessions terminées sans encaissement (aucun reçu n’a été émis)
 - Tables en maintenance ou en pause
 
 **Chargement automatique :** Le rapport du jour en cours est généré automatiquement à l’ouverture de la page Rapports.
@@ -472,7 +499,12 @@ L’onglet **TVA** de la page Rapports prépare votre déclaration périodique d
    - Total HT (hors taxes)
    - TVA (montant de TVA)
    - Total TTC (toutes taxes comprises)
-3. Le tableau présente ci-dessous un détail par catégorie (temps de table, boissons, remises, autres).
+3. Le tableau présente ci-dessous un détail par catégorie (temps de table, boissons, remises, remboursements, autres).
+
+Les ventes sont comptées **au moment où elles sont payées** : à l’encaissement (datées selon le reçu) ou
+lorsqu’un joueur règle sa part. Les articles d’une addition encore ouverte ne sont pas inclus tant
+qu’elle n’a pas été encaissée ; ainsi, une session qui se prolonge après minuit en fin de période est
+déclarée dans la période au cours de laquelle elle est payée.
 
 ### Clôturer une période
 
@@ -489,7 +521,7 @@ Cliquez sur **Exporter le journal CSV** pour télécharger chaque ligne de vente
 ### Garantir l’exactitude des rapports de TVA
 
 - Définissez correctement le taux de TVA de chaque boisson et type de table dans Admin (voir [Gestion de la carte des boissons](#drink-menu-management) et [Types de tables et inventaire](#table-types--inventory)).
-- **Utilisez toujours « ✓ Encaisser » → Finaliser le paiement** pour terminer les sessions ayant généré des recettes — c’est ainsi que les frais de temps de table sont enregistrés et qu’un reçu séquentiel est émis. Toute autre méthode de fin de session exclura ces frais du rapport de TVA.
+- **Utilisez toujours « ✓ Encaisser » → Finaliser le paiement** pour terminer les sessions ayant généré des recettes — c’est ainsi que les frais de temps de table sont enregistrés et qu’un reçu séquentiel est émis. Les sessions terminées par une autre méthode n’ont pas de reçu et sont exclues des rapports de TVA et financiers.
 - Renseignez vos **informations fiscales/légales** dans Paramètres (SIRET, numéro de TVA, régime de TVA, etc.) pour les avoir sous la main au moment de la déclaration.
 
 ---

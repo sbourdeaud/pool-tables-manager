@@ -263,6 +263,7 @@ export interface Subscription {
   patronEmail?: string
   monthly_fee_cents: number
   active_from: string
+  current_period_start?: string | null
 }
 
 export function apiTables() {
@@ -587,6 +588,7 @@ export interface FinancialReport {
   byTableType: Record<string, number>
   drinksTotal: number
   subscriptionsTotal: number
+  discountsTotal?: number
   refundsTotal?: number
   byPaymentMethod?: Record<string, number>
   timeSeries?: FinancialReportTimePoint[]

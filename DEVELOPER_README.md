@@ -40,7 +40,8 @@ pool-tables-manager/
 │   │   └── i18n/, sounds/, vendor/
 │   ├── prisma.config.ts          # Prisma 7 CLI config (datasource URL)
 │   ├── src/
-│   │   └── prismaClient.js       # Prisma client (driver adapter)
+│   │   ├── prismaClient.js       # Prisma client (driver adapter)
+│   │   └── sales-ledger.js       # Paid-sales ledger + prorated subscription revenue (reports)
 │   ├── server.js                 # Express API server
 │   └── Dockerfile                # Container definition
 └── docker-compose.yml            # Service orchestration
@@ -49,13 +50,13 @@ pool-tables-manager/
 ### Database Schema
 
 **Core Tables:**
-- `TableType` - Pool table types (American, Snooker, etc.) with hourly rates and VAT rate
+- `TableType` - Pool table types (American, Snooker, etc.) with hourly rates, VAT rate, `icon` and tile `background`/`backgroundOpacity`
 - `PoolTable` - Individual tables with status (available, occupied, maintenance)
 - `Session` - Active/ended table sessions with timestamps, player count, PIN
 - `SessionPlayer` - Numbered seat ledger for each session: subscriber flag, join/leave timestamps, settled table-time amount and status
 - `TabLineItem` - Tab items (drinks, charges, settlements) linked to sessions, with VAT snapshot and soft-void/correction audit fields
 - `Drink` - Menu items with prices, VAT rate and menu `category` (`cold`, `warm`, `alcoholic`, `other`)
-- `Subscription` - Player subscriptions for discounts
+- `Subscription` - Player subscriptions for discounts: `active_from` (original start, used for prorated revenue), `current_period_start` (set on renewal; NULL means the first period), optional `active_until`
 - `Setting` - Application settings (currency, app name, discount %, public base URL, fiscal info, dashboard layout `dashboard_layout`, table-type order `table_type_order`, etc.)
 - `PendingOrder` - Player-submitted drink orders awaiting staff fulfillment
 - `Payment` - Card/cash payments (optional POS): provider, method, amount, status, refunded amount, provider refs, idempotency key
@@ -85,6 +86,8 @@ pool-tables-manager/
 - `Drink.vatRatePercent` / `TableType.vatRatePercent` - VAT rate applied to that item/table-time when sold (20% standard, 10% reduced, 0% exempt)
 - `PoolTable.totalUsedSeconds` - lifetime usage in seconds; never reset
 - `PoolTable.usedSinceMaintenanceSeconds` - usage in seconds since the table last left maintenance; reset to 0 when an admin moves a table from `maintenance` back to `available`
+- `TableType.icon` - `american` | `english_pool` | `snooker` | `carom` | `pyramid` (rendered as ball PNGs from `/table-icons/`)
+- `TableType.background` - `preset-1`…`preset-4` (US/UK/EU/FR flags, cover-cropped), `preset-5`…`preset-8` (top-down American 9 ft, English pool bar box, snooker and carom tables, full tile width and capped at idle-tile height) or `upload:<uuid>`; `backgroundOpacity` is the green/red gradient opacity (0–100)
 - `TableType.maxUsedHours` - optional maintenance threshold in hours (NULL = no limit). The dashboard flags a table when its current-cycle usage (stored `usedSinceMaintenanceSeconds` + the active session's elapsed time) reaches this value
 
 ## Backend API
@@ -101,8 +104,8 @@ pool-tables-manager/
 
 **Table Types**
 - `GET /api/table-types` - List all table types
-- `POST /api/table-types` - Create table type (accepts optional `maxUsedHours`)
-- `PUT /api/table-types/:id` - Update table type (accepts optional `maxUsedHours`; blank/null clears the limit)
+- `POST /api/table-types` - Create table type (accepts optional `icon`, `background`, `backgroundOpacity` and `maxUsedHours`)
+- `PUT /api/table-types/:id` - Update table type (same fields; blank/null `maxUsedHours` clears the limit)
 - `DELETE /api/table-types/:id` - Delete table type
 
 **Tables**
@@ -137,6 +140,7 @@ pool-tables-manager/
 **Subscriptions**
 - `GET /api/subscriptions` - List all subscriptions
 - `POST /api/subscriptions` - Create subscription
+- `POST /api/subscriptions/:id/renew` - Start a new billing period (`current_period_start = now`; `active_from` is kept); `404 not_found` for unknown ids
 
 **Pending Orders (player self-service)**
 - `POST /api/public/table/:tableNumber/order` - Player submits a drink order from the table view (requires session PIN); snapshots each item's current VAT rate
@@ -145,10 +149,12 @@ pool-tables-manager/
 - `POST /api/pending-orders/:id/cancel` - Cancel a pending order without adding it to the tab
 
 **Reports**
-- `GET /api/reports/financial` - Financial report by period (day/week/month/quarter/year)
-- `GET /api/reports` - Chart data for analytics
-- `GET /api/reports/vat` - VAT (TVA) breakdown by rate and category for a period (day/month/quarter/year), based on persisted (non-voided) `TabLineItem`s
+- `GET /api/reports/financial` - Financial report by period (day/week/month/quarter/year): `byTableType`, `drinksTotal`, `discountsTotal`, `subscriptionsTotal`, `refundsTotal`, `totalRevenue` (= tables + drinks − discounts + subscriptions − refunds), optional `timeSeries`, `dayOfWeekAnalysis`, `byPaymentMethod` and day `details`
+- `GET /api/reports` - Legacy chart data endpoint (not used by the current UI; sums tab lines by session start)
+- `GET /api/reports/vat` - VAT (TVA) breakdown by rate and category for a period (day/month/quarter/year)
 - `GET /api/reports/vat/export` - CSV export of the detailed VAT ledger for a period
+
+The financial report, VAT report/export, VAT closures and day close all read the **paid-sales ledger** (`backend/src/sales-ledger.js`): a sale counts when it is paid — the non-voided lines of sessions whose `Receipt` falls in the period (dated by the receipt), plus `settlement`/`table_settlement` rows (stored negative to reduce the tab still due) flipped into positive sales dated when the player settled. Lines on open tabs, and sessions ended without checkout, are not sales. Table revenue comes from the persisted `table_time`/`table_settlement` lines, not a recomputation from current rates. Subscription fees have no payment records, so `subscriptionsTotal` prorates each monthly fee over the days of the period it was active.
 
 **Closures**
 - `POST /api/closures` - Lock a VAT period; snapshots totals into `ClosurePeriod` and protects its sessions from `clear-history`

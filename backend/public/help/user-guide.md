@@ -56,6 +56,8 @@ The dashboard is your central hub for managing all tables.
 Tables are grouped by type (American, English Pool, Snooker, Carom, Pyramid, …) with selectable type icons and colour-coded tiles:
 - **Green tiles** = Available tables
 - **Red tiles** = Active sessions
+- Each table type can show a **tile background** (a flag, a top-down table or an uploaded picture) under
+  the green/red tint — see [Table Types & Inventory](#table-types--inventory)
 - Maintenance tables are hidden from the dashboard (manage them in Admin → Table Types & Inventory)
 
 Two layouts are available (choose in **Settings → Dashboard layout**):
@@ -213,6 +215,8 @@ When a player wants to leave while others continue playing:
 **What Happens:**
 - The table-time amount is recorded and frozen for that player (it cannot exceed the remaining charge)
 - Selected items are removed or reduced on the tab
+- The settled table time and items count as sales in the Financial and VAT reports at the moment
+  the player settles (they are not counted again at checkout)
 - The player seat is marked settled and leaves the table
 - Remaining table charge is reallocated across the active players
 - Remaining players' view updates automatically
@@ -252,11 +256,12 @@ Subscriptions are pre-paid memberships that provide table charge discounts.
 
 1. Open menu (☰)
 2. Click **Subscriptions**
-3. View all active subscriptions with:
+3. View all subscriptions with:
    - Player name
-   - Start date
-   - End date
-   - Current status
+   - Monthly fee
+   - Start of the current billing period and the days elapsed
+   - **DUE FOR RENEWAL** once 30 days have passed — click **Renew** to start a new billing period
+     (the original start date is kept for revenue reporting)
 
 ### Using Subscriptions
 
@@ -324,7 +329,14 @@ Access via menu (☰) → **Admin Panel**
 
 **Manage Table Types:**
 - Add new table types (e.g., "Billiards", "Carom")
-- Choose the icon shown for the type in the dashboard and public views (American, English Pool, Snooker, Carom, Pyramid)
+- Choose the icon shown for the type in the dashboard and public views: a 9-ball (American), a half
+  yellow/half red ball (English Pool), a pink ball (Snooker), a yellow ball (Carom) or a white ball (Pyramid)
+- Choose a **table background** for the type's dashboard and status-board tiles: a flag (United States,
+  United Kingdom, European Union, France), a top-down table (American 9 ft, English pool bar table,
+  snooker, French carom) or an uploaded JPEG/PNG/WebP image (up to 5 MB). Flags and photos fill the tile;
+  table images keep their proportions, pinned to the top of the tile, and taller (occupied) tiles show the
+  plain status colour below. The **gradient transparency** slider controls how much of the picture shows
+  through the green/red tint
 - Set hourly rates in your currency
 - Set the **VAT rate** applied to that table type's time charges (20%, 10%, or 0% — see [VAT (TVA) Reporting](#vat-tva-reporting--france))
 - Edit or delete existing types
@@ -503,24 +515,30 @@ Generate detailed revenue reports for any time period.
 
 **Report Contents:**
 
-1. **Total Revenue** - All sources combined
+1. **Total Revenue** - All sources combined: table time + bar/drinks − discounts + subscriptions −
+   refunds
 
-2. **Revenue by Table Type**
+2. **Revenue by Table Type** - the table time actually charged at checkout or settlement, per type
    - American Pool: €X
    - Pool: €X
    - Snooker: €X
    - French: €X
 
-3. **Drinks/Items Revenue** - Food and beverage sales
+3. **Bar/Drinks** - Drinks and custom charges that were paid
 
-4. **Subscriptions Revenue** - Active subscriptions in period
+4. **Discounts** - Checkout discounts (shown when there are any)
 
-5. **Time Series Analysis** (Week/Month/Quarter/Year reports)
+5. **Subscriptions** - Estimated subscription revenue: each monthly fee prorated over the days of the
+   period the subscription was active (a full month counts the whole fee, a single day about 1/30)
+
+6. **Refunds (credit notes)** and **Paid by cash/card** (when Payments is enabled)
+
+7. **Time Series Analysis** (Week/Month/Quarter reports)
    - Revenue trends over time
    - Day-of-week analysis
    - Peak hours identification
 
-6. **Daily Details** (Day reports only)
+8. **Daily Details** (Day reports only)
    - Individual session breakdowns
    - Table usage by session
    - Item-level details
@@ -528,14 +546,17 @@ Generate detailed revenue reports for any time period.
 
 ### Understanding Reports
 
+Sales count **when they are paid**, using the same rule as the VAT report, receipts and day close:
+
 **What's Included:**
-- Table charges from completed sessions
-- All menu items and custom charges
-- Subscription revenue
+- Everything paid at **checkout**, dated by its receipt (table time, menu items, custom charges and
+  discounts)
+- Table time and items paid by a player **settlement**, dated when the player settled
+- Subscription revenue (prorated estimate)
 
 **What's Excluded:**
-- Active (ongoing) sessions
-- Settlement accounting entries (these are internal adjustments)
+- Items still on open tabs — they count once the tab is checked out
+- Sessions ended without checkout (no receipt was issued)
 - Maintenance or paused tables
 
 **Auto-Load:** Current day report generates automatically when you open the Reports page.
@@ -555,7 +576,11 @@ The **VAT / TVA** tab of the Reports page prepares your periodic VAT declaration
    - Total HT (excluding VAT)
    - TVA (VAT amount)
    - Total TTC (including VAT)
-3. A breakdown by category (table time, drinks, discounts, other) is shown below the table.
+3. A breakdown by category (table time, drinks, discounts, refunds, other) is shown below the table.
+
+Sales are counted **when they are paid**: at checkout (dated by the receipt) or when a player settles
+their share. Items on a tab that is still open are not included until it is checked out, so a session
+that runs past midnight at the end of a period is reported in the period in which it is paid.
 
 ### Closing a period
 
@@ -572,7 +597,7 @@ Click **Export CSV ledger** to download every individual sale line in the select
 ### Keeping VAT reports accurate
 
 - Set each drink's and table type's VAT rate correctly in Admin (see [Drink Menu Management](#drink-menu-management) and [Table Types & Inventory](#table-types--inventory)).
-- **Always use "✓ Checkout" → Complete Payment** to end sessions that generated revenue — this is what records the table-time charge and issues a sequential receipt. Ending a session any other way will leave that table-time charge out of the VAT report.
+- **Always use "✓ Checkout" → Complete Payment** to end sessions that generated revenue — this is what records the table-time charge and issues a sequential receipt. Sessions ended any other way have no receipt and are left out of the VAT and Financial reports.
 - Fill in your **Fiscal / Legal Information** in Settings (SIRET, TVA number, VAT regime, etc.) so it's on hand when filing.
 
 ---
