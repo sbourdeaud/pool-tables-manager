@@ -98,9 +98,15 @@ On this machine, Node's large single-write path truncates files at exactly 512 K
 chunks). Reliable workflow: build on the native filesystem, then **copy** the artifacts in:
 
 ```bash
-rsync -a --exclude node_modules ./ /home/$USER/pool-frontend/
-cd /home/$USER/pool-frontend && npm install
-npm run build -- --outDir ./dist --emptyOutDir
+REPO=/mnt/d/git/pool-tables-manager
+rsync -a --delete --exclude node_modules --exclude dist ./ /home/$USER/pool-frontend/
+cd /home/$USER/pool-frontend && npm ci
+# Run the build steps individually: `npm run build -- --outDir …` would pass the flags to the
+# final copy-docs step instead of Vite, silently leaving a stale ./dist in place.
+npx tsc --noEmit
+BUILD_COMMIT_SHA=$(git -C $REPO rev-parse HEAD) BUILD_GIT_STATUS=$([ -z "$(git -C $REPO status --porcelain)" ] && echo clean || echo dirty) \
+  npx vite build --outDir ./dist --emptyOutDir
+DOCS_SOURCE_DIR=$REPO DOCS_OUT_DIR=$REPO/backend/public node scripts/copy-docs.mjs
 cp dist/index.html dist/table.html dist/status.html /mnt/d/git/pool-tables-manager/backend/public/
 rm -rf /mnt/d/git/pool-tables-manager/backend/public/assets
 mkdir -p /mnt/d/git/pool-tables-manager/backend/public/assets

@@ -1622,7 +1622,7 @@ function normalizeTableTypeIcon(icon, fallbackName) {
   return tableTypeIconForName(fallbackName);
 }
 
-const TABLE_BACKGROUND_PRESETS = new Set(['preset-1', 'preset-2', 'preset-3', 'preset-4']);
+const TABLE_BACKGROUND_PRESETS = new Set(['preset-1', 'preset-2', 'preset-3', 'preset-4', 'preset-5', 'preset-6', 'preset-7', 'preset-8']);
 const TABLE_BACKGROUND_CONTENT_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp']);
 const TABLE_BACKGROUND_MAX_BYTES = 5 * 1024 * 1024;
 const TABLE_BACKGROUND_MAX_PIXELS = 16 * 1024 * 1024;

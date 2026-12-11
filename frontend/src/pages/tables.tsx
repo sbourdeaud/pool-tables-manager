@@ -520,7 +520,7 @@ function BackgroundPicker({ value, onChange, images, setImages, loading, loadErr
   const uploaded = images.filter((image) => tableBackgroundUrl(`upload:${image.id}`))
   const options: { value: string | null; label: string }[] = [
     { value: null, label: t('None') },
-    ...['United States flag', 'United Kingdom flag', 'European Union flag', 'French flag'].map((label, index) => ({ value: `preset-${index + 1}`, label: t(label) })),
+    ...['United States flag', 'United Kingdom flag', 'European Union flag', 'French flag', 'American 9 ft table', 'English pool bar table', 'Snooker table', 'French carom table'].map((label, index) => ({ value: `preset-${index + 1}`, label: t(label) })),
     ...uploaded.map((image, index) => ({ value: `upload:${image.id}`, label: t('Uploaded image {number}', { number: index + 1 }) })),
   ]
   const missingBackground = value && !loading && !loadError && !options.some((option) => option.value === value)
