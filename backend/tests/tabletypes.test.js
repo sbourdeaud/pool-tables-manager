@@ -62,7 +62,7 @@ describe('TableType CRUD', () => {
     }));
   });
 
-  test.each(['preset-1', 'preset-2', 'preset-3', 'preset-4', null])('creates and updates background %s', async (background) => {
+  test.each(['preset-1', 'preset-2', 'preset-3', 'preset-4', 'preset-5', 'preset-6', 'preset-7', 'preset-8', null])('creates and updates background %s', async (background) => {
     prisma.tableType.create.mockImplementation(async ({ data }) => ({ id: 'tt1', ...data }));
     prisma.tableType.update.mockImplementation(async ({ data }) => ({ id: 'tt1', ...data }));
     const created = await agent.post('/api/table-types').send({ name_en: 'Pool', base_hourly_cents: 2500, background });
@@ -160,7 +160,7 @@ describe('TableType CRUD', () => {
     expect(prisma.tableBackgroundImage.findUnique).toHaveBeenCalledWith({ where: { id }, select: { id: true } });
   });
 
-  test.each(['preset-0', 'preset-5', '', 'upload:bad-id', 'https://example.com/image.png', 1, false, {}, []])('rejects invalid background %j on create and update', async (background) => {
+  test.each(['preset-0', 'preset-9', '', 'upload:bad-id', 'https://example.com/image.png', 1, false, {}, []])('rejects invalid background %j on create and update', async (background) => {
     const created = await agent.post('/api/table-types').send({ name_en: 'Pool', base_hourly_cents: 2500, background });
     const updated = await agent.put('/api/table-types/tt1').send({ background });
     expect(created.status).toBe(400);

@@ -12,9 +12,25 @@ export function tableBackgroundFileError(file: Pick<File, 'type' | 'size'>): 'ty
   return null
 }
 
+const TABLE_BACKGROUND_PRESETS: Record<string, string> = {
+  'preset-1': 'flag-us.jpg',
+  'preset-2': 'flag-uk.jpg',
+  'preset-3': 'flag-eu.jpg',
+  'preset-4': 'flag-fr.jpg',
+  'preset-5': 'table-american.png',
+  'preset-6': 'table-english-pool.png',
+  'preset-7': 'table-snooker.png',
+  'preset-8': 'table-carom.png',
+}
+
+// Top-down table images span the tile width and are pinned to the top. Their height is capped at the
+// height of an idle dashboard tile (padding, header, status line and two button rows), so taller
+// occupied tiles keep the table undistorted and show the plain status colour below it.
+const TABLE_IMAGE_PRESETS = new Set(['preset-5', 'preset-6', 'preset-7', 'preset-8'])
+const TABLE_IMAGE_MAX_HEIGHT = 'calc(11.5rem + 2px)'
+
 export function tableBackgroundUrl(background?: string | null): string | null {
-  const presets: Record<string, string> = { 'preset-1': 'flag-us.jpg', 'preset-2': 'flag-uk.jpg', 'preset-3': 'flag-eu.jpg', 'preset-4': 'flag-fr.jpg' }
-  if (background && Object.prototype.hasOwnProperty.call(presets, background)) return `/table-backgrounds/${presets[background]}`
+  if (background && Object.prototype.hasOwnProperty.call(TABLE_BACKGROUND_PRESETS, background)) return `/table-backgrounds/${TABLE_BACKGROUND_PRESETS[background]}`
   const match = /^upload:([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i.exec(background || '')
   return match ? `/api/table-background-images/${match[1]}` : null
 }
@@ -23,11 +39,22 @@ export function tableBackgroundStyle(background: string | null | undefined, opac
   const url = tableBackgroundUrl(background)
   const alpha = typeof opacity === 'number' && Number.isFinite(opacity) ? Math.max(0, Math.min(100, opacity)) / 100 : 0.7
   const [top, bottom] = occupied ? ['153, 27, 27', '69, 10, 10'] : ['4, 120, 87', '2, 44, 34']
-  return url ? {
+  if (!url) return undefined
+  const tint = `linear-gradient(to bottom, rgba(${top}, ${alpha * 0.65}), rgba(${bottom}, ${alpha}))`
+  const style = {
     backgroundColor: '#111827',
-    backgroundImage: `linear-gradient(to bottom, rgba(${top}, ${alpha * 0.65}), rgba(${bottom}, ${alpha})), url("${url}")`,
+    backgroundImage: `${tint}, url("${url}")`,
     textShadow: '0 1px 3px #000, 0 0 6px #000, 0 0 10px #000',
     backgroundSize: 'cover',
     backgroundPosition: 'center',
-  } : undefined
+  }
+  if (!background || !TABLE_IMAGE_PRESETS.has(background)) return style
+  return {
+    ...style,
+    backgroundImage: `${tint}, url("${url}"), linear-gradient(to bottom, rgb(${top}), rgb(${bottom}))`,
+    backgroundSize: `100% 100%, 100% min(100%, ${TABLE_IMAGE_MAX_HEIGHT}), 100% 100%`,
+    backgroundPosition: 'center, top, center',
+    backgroundOrigin: 'border-box',
+    backgroundRepeat: 'no-repeat',
+  }
 }
