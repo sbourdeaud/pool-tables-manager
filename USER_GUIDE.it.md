@@ -33,14 +33,16 @@ La dashboard è il centro di controllo per la gestione di tutti i tavoli.
 
 ### Visualizzazione dei tavoli
 
-I tavoli sono raggruppati per tipo (americano, pool, snooker, francese, …), con bandierine e riquadri colorati:
+I tavoli sono raggruppati per tipo (americano, pool inglese, snooker, carambola, piramide, …), con icone di tipo selezionabili e riquadri colorati:
 - **Riquadri verdi** = Tavoli disponibili
 - **Riquadri rossi** = Sessioni attive
+- Ogni tipo di tavolo può mostrare uno **sfondo del riquadro** (una bandiera, un tavolo visto dall’alto o un’immagine caricata) sotto
+  la tinta verde/rossa — vedi [Tipi di tavolo e inventario](#table-types--inventory)
 - I tavoli in manutenzione sono nascosti dalla dashboard (gestiscili in Admin → Tipi di tavolo e inventario)
 
 Sono disponibili due layout (da scegliere in **Impostazioni → Layout dashboard**):
 
-- **Sezioni** (predefinito) — tutti i tipi sono mostrati in gruppi comprimibili. Una fila di **bandierine in alto** permette di raggiungere (ed espandere) un tipo; usa la freccia sul gruppo per comprimerlo. Lo stato compresso viene ricordato su questo dispositivo.
+- **Sezioni** (predefinito) — tutti i tipi sono mostrati in gruppi comprimibili. Una fila di **icone di tipo in alto** permette di raggiungere (ed espandere) un tipo; usa la freccia sul gruppo per comprimerlo. Lo stato compresso viene ricordato su questo dispositivo.
 - **Schede** — un tipo di tavolo per scheda; trascina la **maniglia di trascinamento** accanto a una scheda per riordinare le schede.
 
 In entrambi i layout puoi riordinare i gruppi dei tipi di tavolo: in modalità Sezioni trascina la **maniglia ⋮⋮** a sinistra dell’intestazione del gruppo. L’ordine viene salvato per tutti i dispositivi del personale ed è utilizzato anche dal pannello di stato pubblico.
@@ -181,6 +183,8 @@ Quando un giocatore vuole andare via mentre gli altri continuano a giocare:
 
 **Cosa succede:**
 - Gli articoli selezionati vengono rimossi dal conto o la relativa quantità viene ridotta
+- Il tempo tavolo e gli articoli saldati vengono conteggiati come vendite nei report Finanziario e IVA nel momento
+  in cui il giocatore salda (non vengono conteggiati di nuovo all’incasso)
 - Il numero di giocatori diminuisce di 1
 - La schermata dei giocatori rimasti si aggiorna automaticamente
 - È possibile stampare una ricevuta
@@ -219,11 +223,12 @@ Gli abbonamenti sono tessere prepagate che offrono sconti sul costo dei tavoli.
 
 1. Apri il menu (☰)
 2. Fai clic su **Abbonamenti**
-3. Visualizza tutti gli abbonamenti attivi con:
+3. Visualizza tutti gli abbonamenti con:
    - Nome del giocatore
-   - Data di inizio
-   - Data di scadenza
-   - Stato attuale
+   - Quota mensile
+   - Inizio del periodo di fatturazione corrente e giorni trascorsi
+   - **DUE FOR RENEWAL** dopo 30 giorni — fai clic su **Rinnova** per avviare un nuovo periodo di fatturazione
+     (la data di inizio originale viene mantenuta per i report sui ricavi)
 
 ### Usare gli abbonamenti
 
@@ -283,6 +288,14 @@ Accedi da menu (☰) → **Pannello Admin**
 
 **Gestire i tipi di tavolo:**
 - Aggiungi nuovi tipi di tavolo (ad es. «Biliardo», «Carambola»)
+- Scegli l’icona mostrata per il tipo nella dashboard e nelle pagine pubbliche: una palla 9 (americano), una palla metà
+  gialla/metà rossa (pool inglese), una palla rosa (snooker), una palla gialla (carambola) o una palla bianca (piramide)
+- Scegli uno **sfondo del tavolo** per i riquadri del tipo nella dashboard e nel pannello di stato: una bandiera (Stati Uniti,
+  Regno Unito, Unione Europea, Francia), un tavolo visto dall’alto (americano da 9 piedi, tavolo da bar di pool inglese,
+  snooker, carambola francese) o un’immagine JPEG/PNG/WebP caricata (fino a 5 MB). Bandiere e foto riempiono il riquadro;
+  le immagini dei tavoli mantengono le proporzioni, ancorate alla parte superiore del riquadro, e i riquadri più alti (occupati) mostrano
+  sotto il colore di stato pieno. Il cursore **trasparenza del gradiente** regola quanto dell’immagine traspare
+  attraverso la tinta verde/rossa
 - Imposta le tariffe orarie nella valuta desiderata
 - Imposta l’**aliquota IVA** applicata al tempo di utilizzo di quel tipo di tavolo (20%, 10% o 0% — vedi [Report IVA (TVA)](#vat-tva-reporting--france))
 - Modifica o elimina i tipi esistenti
@@ -292,7 +305,7 @@ Accedi da menu (☰) → **Pannello Admin**
 - **Rinumera:** fai clic sulla **matita** accanto al numero di un tavolo, digita il nuovo numero e premi Invio (se il numero è già utilizzato viene rifiutato con un messaggio esplicativo)
 - **Elimina tavoli:** rimuovi i tavoli inutilizzati
 - **Attiva la modalità manutenzione:** disabilita temporaneamente i tavoli; quando un tavolo torna in servizio, il contatore di utilizzo dall’ultima manutenzione viene azzerato
-- **Riordina i tipi:** usa i pulsanti **↑/↓** su ogni tipo per modificare l’ordine nella dashboard, nelle schede/navigazione con bandierine della dashboard e nel pannello di stato pubblico
+- **Riordina i tipi:** usa i pulsanti **↑/↓** su ogni tipo per modificare l’ordine nella dashboard, nelle schede/navigazione con icone della dashboard e nel pannello di stato pubblico
 
 **Operazioni in blocco:**
 - Aggiungi più tavoli dello stesso tipo (da 1 a 50 alla volta)
@@ -339,7 +352,7 @@ Accedi da menu (☰) → **Impostazioni**
 
 - **Nome applicazione:** nome visualizzato nell’intestazione (ad es. «Sala biliardo di Joe»)
 - **URL base pubblica:** nome host/IP o FQDN usato per generare i codici QR dei tavoli (vedi [Codici QR](#qr-codes)); lascia vuoto per usare l’indirizzo da cui stai navigando
-- **Layout dashboard:** Sezioni (gruppi comprimibili + navigazione con bandierine) oppure Schede (un tipo per scheda)
+- **Layout dashboard:** Sezioni (gruppi comprimibili + navigazione con icone) oppure Schede (un tipo per scheda)
 - **Lingua:** English, Français, Deutsch, Español o Italiano — cambia l’interfaccia su questo dispositivo (selezionabile anche dall’intestazione, dalla pagina del tavolo per i giocatori e dal pannello di stato pubblico)
 - **Valuta:** $ (USD), € (EUR) o £ (GBP)
 - **Sconto abbonati:** percentuale di sconto (0-100%)
@@ -420,24 +433,30 @@ Genera report dettagliati sui ricavi per qualsiasi intervallo di tempo.
 
 **Contenuto del report:**
 
-1. **Ricavi totali** - Tutte le fonti sommate
+1. **Ricavi totali** - Tutte le fonti sommate: tempo tavolo + bar/bevande − sconti + abbonamenti −
+   rimborsi
 
-2. **Ricavi per tipo di tavolo**
+2. **Ricavi per tipo di tavolo** - il tempo tavolo effettivamente addebitato all’incasso o al saldo, per tipo
    - Pool americano: €X
    - Pool: €X
    - Snooker: €X
    - Francese: €X
 
-3. **Ricavi di bevande/articoli** - Vendite di alimenti e bevande
+3. **Bar/bevande** - Bevande e addebiti personalizzati effettivamente pagati
 
-4. **Ricavi degli abbonamenti** - Abbonamenti attivi nel periodo
+4. **Sconti** - Sconti applicati all’incasso (mostrati quando presenti)
 
-5. **Analisi delle serie temporali** (report settimanali/mensili/trimestrali/annuali)
+5. **Abbonamenti** - Ricavi stimati degli abbonamenti: ogni quota mensile ripartita pro rata sui giorni del
+   periodo in cui l’abbonamento era attivo (un mese intero conta l’intera quota, un singolo giorno circa 1/30)
+
+6. **Rimborsi (note di credito)** e **Pagato in contanti/con carta** (quando Pagamenti è attivo)
+
+7. **Analisi delle serie temporali** (report settimanali/mensili/trimestrali)
    - Andamento dei ricavi nel tempo
    - Analisi per giorno della settimana
    - Individuazione delle ore di punta
 
-6. **Dettagli giornalieri** (solo report giornalieri)
+8. **Dettagli giornalieri** (solo report giornalieri)
    - Dettaglio delle singole sessioni
    - Utilizzo dei tavoli per sessione
    - Dettagli dei singoli articoli
@@ -445,14 +464,17 @@ Genera report dettagliati sui ricavi per qualsiasi intervallo di tempo.
 
 ### Interpretare i report
 
+Le vendite vengono conteggiate **quando sono pagate**, con la stessa regola del report IVA, delle ricevute e della chiusura giornata:
+
 **Cosa includono:**
-- Addebiti dei tavoli per le sessioni completate
-- Tutti gli articoli del menù e gli addebiti personalizzati
-- Ricavi degli abbonamenti
+- Tutto ciò che è pagato all’**incasso**, datato secondo la relativa ricevuta (tempo tavolo, articoli del menù, addebiti personalizzati e
+  sconti)
+- Tempo tavolo e articoli pagati con il **saldo** di un giocatore, datati al momento del saldo
+- Ricavi degli abbonamenti (stima pro rata)
 
 **Cosa escludono:**
-- Sessioni attive (in corso)
-- Movimenti contabili dei saldi (sono rettifiche interne)
+- Articoli ancora su conti aperti — vengono conteggiati una volta incassato il conto
+- Sessioni terminate senza incasso (non è stata emessa alcuna ricevuta)
 - Tavoli in manutenzione o in pausa
 
 **Caricamento automatico:** il report del giorno corrente viene generato automaticamente quando apri la pagina Report.
@@ -472,7 +494,11 @@ La scheda **IVA / TVA** della pagina Report prepara la dichiarazione IVA periodi
    - Totale HT (al netto dell’IVA)
    - TVA (importo IVA)
    - Totale TTC (IVA inclusa)
-3. Sotto la tabella viene mostrato il dettaglio per categoria (tempo tavolo, bevande, sconti, altro).
+3. Sotto la tabella viene mostrato il dettaglio per categoria (tempo tavolo, bevande, sconti, rimborsi, altro).
+
+Le vendite vengono conteggiate **quando sono pagate**: all’incasso (datate secondo la ricevuta) o quando un giocatore salda
+la propria quota. Gli articoli di un conto ancora aperto non sono inclusi finché non viene incassato, quindi una sessione
+che prosegue oltre la mezzanotte alla fine di un periodo viene dichiarata nel periodo in cui è pagata.
 
 ### Chiudere un periodo
 
@@ -489,7 +515,7 @@ Fai clic su **Esporta registro CSV** per scaricare ogni singola riga di vendita 
 ### Mantenere accurati i report IVA
 
 - Imposta correttamente in Admin l’aliquota IVA di ogni bevanda e tipo di tavolo (vedi [Gestione del menù delle bevande](#drink-menu-management) e [Tipi di tavolo e inventario](#table-types--inventory)).
-- **Usa sempre «✓ Incassa» → Completa pagamento** per terminare le sessioni che hanno generato ricavi — così viene registrato l’addebito del tempo tavolo e viene emessa una ricevuta numerata progressivamente. Se termini una sessione in un altro modo, l’addebito del tempo tavolo non sarà incluso nel report IVA.
+- **Usa sempre «✓ Incassa» → Completa pagamento** per terminare le sessioni che hanno generato ricavi — così viene registrato l’addebito del tempo tavolo e viene emessa una ricevuta numerata progressivamente. Le sessioni terminate in qualsiasi altro modo non hanno ricevuta e sono escluse dai report IVA e Finanziario.
 - Inserisci le **Informazioni fiscali / legali** in Impostazioni (SIRET, numero IVA, regime IVA, ecc.) per averle a disposizione al momento della dichiarazione.
 
 ---

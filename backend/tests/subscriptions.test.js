@@ -27,4 +27,18 @@ describe('Subscriptions', () => {
     const res = await agent.delete('/api/subscriptions/s1');
     expect([200,204]).toContain(res.status);
   });
+
+  test('POST /api/subscriptions/:id/renew starts a new period and keeps the original start', async () => {
+    prisma.subscription.update.mockResolvedValue({ id: 's1' });
+    const res = await agent.post('/api/subscriptions/s1/renew');
+    expect(res.status).toBe(200);
+    expect(prisma.subscription.update).toHaveBeenCalledWith({ where: { id: 's1' }, data: { current_period_start: expect.any(Date) } });
+  });
+
+  test('POST /api/subscriptions/:id/renew returns 404 for an unknown subscription without leaking errors', async () => {
+    prisma.subscription.update.mockRejectedValue(Object.assign(new Error('Record not found'), { code: 'P2025' }));
+    const res = await agent.post('/api/subscriptions/missing/renew');
+    expect(res.status).toBe(404);
+    expect(res.body).toEqual({ error: 'not_found' });
+  });
 });

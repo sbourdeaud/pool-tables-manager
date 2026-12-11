@@ -65,8 +65,9 @@ describe('POS phase 3: credit notes, reconciliation, day close, CSV', () => {
 
   test('VAT report subtracts credit notes (by rate and refund category)', async () => {
     const now = new Date();
+    prisma.state.receipts.push({ ...RECEIPT(), sessionId: 'sess1', createdAt: now });
     prisma.tabLineItem.findMany.mockResolvedValue([
-      { totalCents: 1200, vatRatePercent: 20, vatAmountCents: 200, type: 'table_time', createdAt: now }
+      { sessionId: 'sess1', totalCents: 1200, vatRatePercent: 20, vatAmountCents: 200, type: 'table_time', createdAt: now }
     ]);
     prisma.state.creditNotes.push({
       id: 'cnX', number: 3, year: 2026, receiptId: 'rec1', sessionId: 'sess1',

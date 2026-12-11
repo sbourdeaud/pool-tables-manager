@@ -33,14 +33,16 @@ Het Dashboard is je centrale plek om alle tafels te beheren.
 
 ### Tafelweergave
 
-Tafels zijn gegroepeerd per type (Amerikaans, Pool, Snooker, Frans, …), met vlagbadges en kleurgecodeerde tegels:
+Tafels zijn gegroepeerd per type (Amerikaans, Pool, Snooker, Carambole, Pyramid, …), met selecteerbare typepictogrammen en kleurgecodeerde tegels:
 - **Groene tegels** = Beschikbare tafels
 - **Rode tegels** = Actieve sessies
+- Elk tafeltype kan een **tegelachtergrond** tonen (een vlag, een tafel van bovenaf of een geüploade afbeelding) onder
+  de groene/rode tint — zie [Tafeltypen & voorraad](#table-types--inventory)
 - Tafels in onderhoud worden verborgen op het Dashboard (beheer ze via Beheer → Tafeltypen & voorraad)
 
 Je kunt kiezen uit twee indelingen (selecteer die via **Instellingen → Dashboardindeling**):
 
-- **Secties** (standaard) — alle typen als inklapbare groepen. Met de **vlaggen bovenaan** spring je
+- **Secties** (standaard) — alle typen als inklapbare groepen. Met de **typepictogrammen bovenaan** spring je
   naar een type en klap je die groep open; met het chevronpictogram op een groep klap je die in.
   De ingeklapte status wordt op dit apparaat onthouden.
 - **Tabbladen** — één tafeltype per tabblad; versleep de **sleepgreep** naast een tabblad om de tabbladen te herordenen.
@@ -186,6 +188,8 @@ Wanneer een speler wil vertrekken terwijl de anderen doorspelen:
 
 **Wat gebeurt er:**
 - Geselecteerde items worden van de rekening verwijderd of het aantal wordt verlaagd
+- De afgerekende tafeltijd en items tellen als verkoop in de financiële en btw-rapporten op het moment
+  dat de speler afrekent (ze worden bij het afrekenen van de tafel niet nogmaals meegeteld)
 - Het aantal spelers neemt met 1 af
 - De weergave van de overgebleven spelers wordt automatisch bijgewerkt
 - Je kunt een bon afdrukken
@@ -224,11 +228,12 @@ Abonnementen zijn vooraf betaalde lidmaatschappen die korting geven op tafelkost
 
 1. Open het menu (☰)
 2. Klik op **Abonnementen**
-3. Bekijk alle actieve abonnementen met:
+3. Bekijk alle abonnementen met:
    - Naam van de speler
-   - Startdatum
-   - Einddatum
-   - Huidige status
+   - Maandbedrag
+   - Begin van de huidige factuurperiode en het aantal verstreken dagen
+   - **DUE FOR RENEWAL** zodra er 30 dagen zijn verstreken — klik op **Renew** om een nieuwe factuurperiode te starten
+     (de oorspronkelijke startdatum blijft behouden voor de omzetrapportage)
 
 ### Abonnementen gebruiken
 
@@ -288,6 +293,14 @@ Open via het menu (☰) → **Beheerpaneel**
 
 **Tafeltypen beheren:**
 - Nieuwe tafeltypen toevoegen (bijvoorbeeld 'Biljart', 'Carambole')
+- Het pictogram kiezen dat voor het type op het Dashboard en in de openbare weergaven wordt getoond: een 9-bal (Amerikaans), een half
+  gele/half rode bal (Pool), een roze bal (Snooker), een gele bal (Carambole) of een witte bal (Pyramid)
+- Een **tafelachtergrond** kiezen voor de tegels van het type op het Dashboard en het statusbord: een vlag (Verenigde Staten,
+  Verenigd Koninkrijk, Europese Unie, Frankrijk), een tafel van bovenaf (Amerikaans 9 ft, Engelse barpooltafel,
+  snooker, Frans carambole) of een geüploade JPEG/PNG/WebP-afbeelding (max. 5 MB). Vlaggen en foto's vullen de tegel;
+  tafelafbeeldingen behouden hun verhoudingen en staan bovenaan de tegel, en hogere (bezette) tegels tonen daaronder
+  de effen statuskleur. Met de schuifregelaar **verlooptransparantie** bepaal je hoeveel van de afbeelding door de
+  groene/rode tint heen zichtbaar is
 - Uurtarieven instellen in je valuta
 - Het **btw-tarief** instellen dat geldt voor de tijdskosten van dat tafeltype (20%, 10% of 0% — zie [Btw-rapportage (TVA)](#vat-tva-reporting--france))
 - Bestaande typen bewerken of verwijderen
@@ -300,7 +313,7 @@ Open via het menu (☰) → **Beheerpaneel**
 - **Onderhoudsmodus instellen:** schakel tafels tijdelijk uit; als je een tafel weer in gebruik neemt, wordt de
   teller voor gebruik sinds het onderhoud gereset
 - **Volgorde van typen wijzigen:** gebruik de knoppen **↑/↓** bij elk type om de volgorde op het Dashboard,
-  de tabbladen/vlaggenkiezer van het Dashboard en het openbare statusbord te wijzigen
+  de tabbladen/pictogramnavigatie van het Dashboard en het openbare statusbord te wijzigen
 
 **Bulkbewerkingen:**
 - Meerdere tafels van hetzelfde type toevoegen (1-50 tegelijk)
@@ -349,7 +362,7 @@ Open via het menu (☰) → **Instellingen**
 
 - **Applicatienaam:** naam die in de koptekst wordt weergegeven (bijvoorbeeld 'Joe's Pool Hall')
 - **Openbare basis-URL:** hostnaam/IP of FQDN die wordt gebruikt voor QR-codes van tafels (zie [QR-codes](#qr-codes)); laat leeg om het adres te gebruiken waarmee je nu surft
-- **Dashboardindeling:** Secties (inklapbare groepen + vlaggenkiezer) of Tabbladen (één type per tabblad)
+- **Dashboardindeling:** Secties (inklapbare groepen + pictogramnavigatie) of Tabbladen (één type per tabblad)
 - **Taal:** Engels, Français, Deutsch, Español of Italiano — wijzigt de interface op dit apparaat (ook te kiezen via de koptekst, de spelerstafelpagina en het openbare statusbord)
 - **Valuta:** $ (USD), € (EUR) of £ (GBP)
 - **Abonneekorting:** kortingspercentage (0-100%)
@@ -454,24 +467,30 @@ Genereer gedetailleerde omzetrapporten voor elke gewenste periode.
 
 **Inhoud van rapporten:**
 
-1. **Totale omzet** - Alle bronnen samen
+1. **Totale omzet** - Alle bronnen samen: tafeltijd + bar/dranken − kortingen + abonnementen −
+   terugbetalingen
 
-2. **Omzet per tafeltype**
+2. **Omzet per tafeltype** - de tafeltijd die daadwerkelijk bij het afrekenen of bij een spelerafrekening in rekening is gebracht, per type
    - Amerikaans poolbiljart: €X
    - Pool: €X
    - Snooker: €X
    - Frans: €X
 
-3. **Omzet uit dranken/items** - Verkoop van eten en drinken
+3. **Bar/dranken** - Dranken en aangepaste kosten die zijn betaald
 
-4. **Abonnementen omzet** - Actieve abonnementen in de periode
+4. **Kortingen** - Kortingen bij het afrekenen (getoond als die er zijn)
 
-5. **Tijdreeksanalyse** (week-/maand-/kwartaal-/jaarrapporten)
+5. **Abonnementen** - Geschatte omzet uit abonnementen: elk maandbedrag naar rato verdeeld over de dagen van de
+   periode waarin het abonnement actief was (een volledige maand telt het hele bedrag, één dag ongeveer 1/30)
+
+6. **Terugbetalingen (creditnota's)** en **Betaald met contant/kaart** (als Betalingen is ingeschakeld)
+
+7. **Tijdreeksanalyse** (week-/maand-/kwartaalrapporten)
    - Omzettrends in de tijd
    - Analyse per weekdag
    - Drukste uren vaststellen
 
-6. **Daggegevens** (alleen dagrapporten)
+8. **Daggegevens** (alleen dagrapporten)
    - Uitsplitsing van afzonderlijke sessies
    - Tafelgebruik per sessie
    - Gegevens op itemniveau
@@ -479,14 +498,17 @@ Genereer gedetailleerde omzetrapporten voor elke gewenste periode.
 
 ### Rapporten begrijpen
 
+Verkopen tellen mee **op het moment dat ze worden betaald**, volgens dezelfde regel als het btw-rapport, de bonnen en de dagafsluiting:
+
 **Wat is inbegrepen:**
-- Tafelkosten van afgeronde sessies
-- Alle menu-items en aangepaste kosten
-- Omzet uit abonnementen
+- Alles wat bij het **afrekenen** is betaald, gedateerd op de bon (tafeltijd, menu-items, aangepaste kosten en
+  kortingen)
+- Tafeltijd en items die via een **spelerafrekening** zijn betaald, gedateerd op het moment dat de speler afrekende
+- Omzet uit abonnementen (geschatte, naar rato berekende omzet)
 
 **Wat is uitgesloten:**
-- Actieve (lopende) sessies
-- Boekingen van spelerafrekeningen (dit zijn interne correcties)
+- Items die nog op openstaande rekeningen staan — die tellen mee zodra de rekening is afgerekend
+- Sessies die zonder afrekenen zijn beëindigd (er is geen bon uitgegeven)
 - Tafels in onderhoud of gepauzeerd
 
 **Automatisch laden:** Het rapport voor de huidige dag wordt automatisch gegenereerd wanneer je de pagina Rapporten opent.
@@ -506,7 +528,11 @@ Het tabblad **Btw / TVA** op de pagina Rapporten bereidt je periodieke btw-aangi
    - Totaal HT (exclusief btw)
    - TVA (btw-bedrag)
    - Totaal TTC (inclusief btw)
-3. Onder de tabel wordt een uitsplitsing per categorie getoond (tafeltijd, dranken, kortingen, overige).
+3. Onder de tabel wordt een uitsplitsing per categorie getoond (tafeltijd, dranken, kortingen, terugbetalingen, overige).
+
+Verkopen tellen mee **op het moment dat ze worden betaald**: bij het afrekenen (gedateerd op de bon) of wanneer een speler
+zijn of haar deel afrekent. Items op een rekening die nog openstaat, worden pas meegenomen nadat deze is afgerekend. Een sessie
+die aan het einde van een periode over middernacht heen loopt, wordt dus gerapporteerd in de periode waarin deze wordt betaald.
 
 ### Een periode afsluiten
 
@@ -523,7 +549,7 @@ Klik op **CSV-journaal exporteren** om elke afzonderlijke verkoopregel in de ges
 ### Btw-rapporten nauwkeurig houden
 
 - Stel het btw-tarief van elke drank en elk tafeltype correct in via Beheer (zie [Drankenkaart beheren](#drink-menu-management) en [Tafeltypen & voorraad](#table-types--inventory)).
-- Gebruik altijd **'✓ Afrekenen' → Betaling voltooien** om sessies met omzet te beëindigen — zo worden de tafeltijdkosten geregistreerd en wordt een bon met volgnummer uitgegeven. Als je een sessie op een andere manier beëindigt, worden de tafeltijdkosten niet in het btw-rapport opgenomen.
+- Gebruik altijd **'✓ Afrekenen' → Betaling voltooien** om sessies met omzet te beëindigen — zo worden de tafeltijdkosten geregistreerd en wordt een bon met volgnummer uitgegeven. Sessies die op een andere manier worden beëindigd, hebben geen bon en worden niet opgenomen in de btw- en financiële rapporten.
 - Vul je **fiscale/juridische informatie** in via Instellingen (SIRET, btw-nummer, btw-regeling enz.), zodat je deze bij de hand hebt wanneer je aangifte doet.
 
 ---

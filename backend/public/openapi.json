@@ -132,6 +132,17 @@
               "carom",
               "pyramid"
             ]
+          },
+          "background": {
+            "type": "string",
+            "nullable": true,
+            "description": "preset-1…preset-4 (US/UK/EU/FR flags), preset-5…preset-8 (top-down American 9 ft, English pool bar box, snooker, carom tables) or upload:<uuid>"
+          },
+          "backgroundOpacity": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100,
+            "description": "Opacity of the green/red status gradient over the background"
           }
         }
       },
@@ -247,6 +258,12 @@
           "active_from": {
             "type": "string",
             "format": "date-time"
+          },
+          "current_period_start": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "description": "Start of the current billing period (set on renewal); null means the first period, starting at active_from"
           }
         }
       },
@@ -2087,7 +2104,7 @@
         "tags": [
           "Subscriptions"
         ],
-        "summary": "Renew a subscription",
+        "summary": "Renew a subscription (start a new billing period)",
         "parameters": [
           {
             "name": "id",
@@ -2111,8 +2128,19 @@
                 }
               }
             }
+          },
+          "404": {
+            "description": "Subscription not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           }
-        }
+        },
+        "description": "Sets current_period_start to now. active_from keeps the original start date, which prorated subscription revenue uses."
       }
     },
     "/api/subscriptions/{id}": {
@@ -2597,7 +2625,7 @@
         "tags": [
           "Reports"
         ],
-        "summary": "Financial report (day/week/month/quarter/year; includes paid-by-method, refunds)",
+        "summary": "Financial report (day/week/month/quarter/year): paid sales by table type, bar/drinks, discounts, prorated subscriptions, refunds and paid-by-method",
         "parameters": [
           {
             "name": "periodType",
@@ -2669,7 +2697,8 @@
               }
             }
           }
-        }
+        },
+        "description": "Sales count when paid: lines of sessions whose receipt falls in the period (dated by the receipt) plus player settlements (dated when settled). Open tabs are excluded. totalRevenue = sum(byTableType) + drinksTotal - discountsTotal + subscriptionsTotal - refundsTotal. Subscription revenue is estimated by prorating each monthly fee over the days of the period it was active."
       }
     },
     "/api/reports": {
@@ -2734,7 +2763,7 @@
         "tags": [
           "Reports"
         ],
-        "summary": "VAT report by rate/category (credit notes subtracted)",
+        "summary": "VAT report by rate/category for sales paid in the period (credit notes subtracted)",
         "parameters": [
           {
             "name": "periodType",
@@ -2791,7 +2820,8 @@
               }
             }
           }
-        }
+        },
+        "description": "Uses the same paid-sales rule as the financial report: checkout lines dated by their receipt and player settlements dated when settled; lines on open tabs are not included until checkout."
       }
     },
     "/api/reports/vat/export": {

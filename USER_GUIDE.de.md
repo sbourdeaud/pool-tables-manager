@@ -33,14 +33,16 @@ Die Übersicht ist Ihre zentrale Anlaufstelle für die Verwaltung aller Tische.
 
 ### Tischanzeige
 
-Tische werden nach Typ gruppiert (Amerikanisch, Pool, Snooker, Französisch usw.) und mit Flaggen sowie farbcodierten Kacheln angezeigt:
+Tische werden nach Typ gruppiert (Amerikanisch, English Pool, Snooker, Karambol, Pyramide usw.) und mit wählbaren Typsymbolen sowie farbcodierten Kacheln angezeigt:
 - **Grüne Kacheln** = verfügbare Tische
 - **Rote Kacheln** = laufende Sitzungen
+- Jeder Tischtyp kann einen **Kachelhintergrund** (eine Flagge, einen Tisch in Draufsicht oder ein
+  hochgeladenes Bild) unter der grünen/roten Färbung anzeigen – siehe [Tischtypen & Inventar](#table-types--inventory)
 - Tische im Wartungsmodus werden in der Übersicht ausgeblendet (verwalten Sie sie unter Admin → Tischtypen & Inventar)
 
 Zwei Layouts sind verfügbar (wählen Sie eines unter **Einstellungen → Dashboard-Layout**):
 
-- **Abschnitte** (Standard) – Alle Typen werden als einklappbare Gruppen angezeigt. Über eine Reihe von **Flaggen oben** springen Sie zu einem Typ (und klappen ihn auf); mit dem Pfeil einer Gruppe können Sie diese einklappen. Der eingeklappte Zustand wird auf diesem Gerät gespeichert.
+- **Abschnitte** (Standard) – Alle Typen werden als einklappbare Gruppen angezeigt. Über eine Reihe von **Typsymbolen oben** springen Sie zu einem Typ (und klappen ihn auf); mit dem Pfeil einer Gruppe können Sie diese einklappen. Der eingeklappte Zustand wird auf diesem Gerät gespeichert.
 - **Tabs** – Ein Tischtyp pro Tab; ziehen Sie den **Griff** neben einem Tab, um die Tabs neu anzuordnen.
 
 In beiden Layouts können Sie die Tischtypgruppen neu anordnen: Ziehen Sie im Modus „Abschnitte“ den **⋮⋮-Griff** links neben einer Gruppenüberschrift. Die Reihenfolge wird für alle Geräte des Personals gespeichert und auch auf der öffentlichen Statusseite verwendet.
@@ -181,6 +183,8 @@ Wenn ein Spieler gehen möchte, während die anderen weiterspielen:
 
 **Was passiert:**
 - Ausgewählte Artikel werden von der Rechnung entfernt oder ihre Menge wird reduziert
+- Die abgerechnete Tischzeit und die Artikel zählen in den Finanz- und MwSt.-Berichten zum Zeitpunkt der
+  Spielerabrechnung als Verkäufe (beim Kassieren werden sie nicht erneut gezählt)
 - Die Spielerzahl sinkt um 1
 - Die Ansicht der verbleibenden Spieler wird automatisch aktualisiert
 - Ein Beleg kann gedruckt werden
@@ -219,11 +223,12 @@ Abonnements sind im Voraus bezahlte Mitgliedschaften, die Rabatte auf Tischgebü
 
 1. Öffnen Sie das Menü (☰)
 2. Klicken Sie auf **Abonnements**
-3. Sehen Sie alle aktiven Abonnements mit folgenden Angaben:
+3. Sehen Sie alle Abonnements mit folgenden Angaben:
    - Name des Spielers
-   - Startdatum
-   - Enddatum
-   - Aktueller Status
+   - Monatsgebühr
+   - Beginn des aktuellen Abrechnungszeitraums und die bisher vergangenen Tage
+   - **VERLÄNGERUNG FÄLLIG**, sobald 30 Tage vergangen sind – klicken Sie auf **Verlängern**, um einen neuen
+     Abrechnungszeitraum zu beginnen (das ursprüngliche Startdatum bleibt für die Umsatzberichte erhalten)
 
 ### Abonnements verwenden
 
@@ -283,6 +288,16 @@ Zugriff über das Menü (☰) → **Admin-Bereich**
 
 **Tischtypen verwalten:**
 - Neue Tischtypen hinzufügen (z. B. „Billard“, „Karambol“)
+- Das Symbol wählen, das für den Typ in der Übersicht und in den öffentlichen Ansichten angezeigt wird:
+  eine 9er-Kugel (Amerikanisch), eine halb gelbe/halb rote Kugel (English Pool), eine rosa Kugel
+  (Snooker), eine gelbe Kugel (Karambol) oder eine weiße Kugel (Pyramide)
+- Einen **Tischhintergrund** für die Kacheln des Typs in der Übersicht und auf der Statustafel wählen: eine
+  Flagge (Vereinigte Staaten, Vereinigtes Königreich, Europäische Union, Frankreich), einen Tisch in
+  Draufsicht (Amerikanisch 9 ft, englischer Pool-Bartisch, Snooker, französisches Karambol) oder ein
+  hochgeladenes JPEG-/PNG-/WebP-Bild (bis zu 5 MB). Flaggen und Fotos füllen die Kachel aus; Tischbilder
+  behalten ihre Proportionen und sind oben an der Kachel ausgerichtet, höhere (belegte) Kacheln zeigen
+  darunter die einfache Statusfarbe. Der Regler **Verlaufstransparenz** bestimmt, wie stark das Bild durch
+  die grüne/rote Färbung durchscheint
 - Stundensätze in Ihrer Währung festlegen
 - Den **MwSt.-Satz** festlegen, der auf die Zeitgebühren dieses Tischtyps angewendet wird (20 %, 10 % oder 0 % – siehe [MwSt.-Berichte (TVA)](#vat-tva-reporting--france))
 - Bestehende Typen bearbeiten oder löschen
@@ -292,7 +307,7 @@ Zugriff über das Menü (☰) → **Admin-Bereich**
 - **Umnummerieren:** Klicken Sie neben einer Tischnummer auf den **Stift**, geben Sie die neue Nummer ein und drücken Sie die Eingabetaste (bereits verwendete Nummern werden mit einer erklärenden Meldung abgelehnt)
 - **Tische löschen:** Nicht verwendete Tische entfernen
 - **Wartungsmodus einstellen:** Tische vorübergehend deaktivieren; bei der Wiederinbetriebnahme wird der Nutzungszähler seit der letzten Wartung zurückgesetzt
-- **Typen sortieren:** Verwenden Sie die Schaltflächen **↑/↓** bei jedem Typ, um die Reihenfolge in der Übersicht, den Übersicht-Tabs/der Flaggennavigation und auf der öffentlichen Statusseite zu ändern
+- **Typen sortieren:** Verwenden Sie die Schaltflächen **↑/↓** bei jedem Typ, um die Reihenfolge in der Übersicht, den Übersicht-Tabs/der Symbolnavigation und auf der öffentlichen Statusseite zu ändern
 
 **Massenaktionen:**
 - Mehrere Tische desselben Typs hinzufügen (1–50 auf einmal)
@@ -339,7 +354,7 @@ Zugriff über das Menü (☰) → **Einstellungen**
 
 - **Anwendungsname:** In der Kopfzeile angezeigter Name (z. B. „Joes Billardsalon“)
 - **Öffentliche Basis-URL:** Hostname/IP oder FQDN für die Tisch-QR-Codes (siehe [QR-Codes](#qr-codes)); leer lassen, um die Adresse zu verwenden, über die Sie gerade auf die Anwendung zugreifen
-- **Dashboard-Layout:** Abschnitte (einklappbare Gruppen + Flaggennavigation) oder Tabs (ein Typ pro Tab)
+- **Dashboard-Layout:** Abschnitte (einklappbare Gruppen + Symbolnavigation) oder Tabs (ein Typ pro Tab)
 - **Sprache:** English, Français, Deutsch, Español oder Italiano – ändert die Benutzeroberfläche auf diesem Gerät (auch in der Kopfzeile, auf der Spielertischseite und der öffentlichen Statusseite auswählbar)
 - **Währung:** $ (USD), € (EUR) oder £ (GBP)
 - **Abonnentenrabatt:** Rabattprozentsatz (0–100 %)
@@ -420,24 +435,32 @@ Erstellen Sie detaillierte Umsatzberichte für einen beliebigen Zeitraum.
 
 **Berichtsinhalte:**
 
-1. **Gesamtumsatz** – Alle Quellen zusammen
+1. **Gesamtumsatz** – Alle Quellen zusammen: Tischzeit + Bar/Getränke − Rabatte + Abonnements −
+   Erstattungen
 
-2. **Umsatz nach Tischtyp**
+2. **Umsatz nach Tischtyp** – die beim Kassieren oder bei einer Spielerabrechnung tatsächlich berechnete
+   Tischzeit, je Typ
    - Amerikanischer Pool: €X
    - Pool: €X
    - Snooker: €X
    - Französisch: €X
 
-3. **Umsatz aus Getränken/Artikeln** – Verkäufe von Speisen und Getränken
+3. **Bar/Getränke** – Bezahlte Getränke und benutzerdefinierte Gebühren
 
-4. **Umsatz aus Abonnements** – Im Zeitraum aktive Abonnements
+4. **Rabatte** – Beim Kassieren gewährte Rabatte (werden angezeigt, wenn vorhanden)
 
-5. **Zeitreihenanalyse** (Wochen-/Monats-/Quartals-/Jahresberichte)
+5. **Abonnements** – Geschätzter Abonnementumsatz: Jede Monatsgebühr wird anteilig auf die Tage des
+   Zeitraums verteilt, an denen das Abonnement aktiv war (ein voller Monat zählt die gesamte Gebühr, ein
+   einzelner Tag etwa 1/30)
+
+6. **Erstattungen (Gutschriften)** und **Bar/mit Karte bezahlt** (wenn Zahlungen aktiviert sind)
+
+7. **Zeitreihenanalyse** (Wochen-/Monats-/Quartalsberichte)
    - Umsatztrends im Zeitverlauf
    - Analyse nach Wochentag
    - Ermittlung der Stoßzeiten
 
-6. **Tagesdetails** (nur Tagesberichte)
+8. **Tagesdetails** (nur Tagesberichte)
    - Aufschlüsselung einzelner Sitzungen
    - Tischnutzung je Sitzung
    - Details auf Artikelebene
@@ -445,14 +468,19 @@ Erstellen Sie detaillierte Umsatzberichte für einen beliebigen Zeitraum.
 
 ### Berichte verstehen
 
+Verkäufe werden **zum Zeitpunkt der Bezahlung** gezählt – nach derselben Regel wie beim MwSt.-Bericht,
+bei Belegen und beim Tagesabschluss:
+
 **Enthalten:**
-- Tischgebühren abgeschlossener Sitzungen
-- Alle Kartenartikel und benutzerdefinierten Gebühren
-- Abonnementumsätze
+- Alles, was beim **Kassieren** bezahlt wird, datiert nach dem zugehörigen Beleg (Tischzeit, Kartenartikel,
+  benutzerdefinierte Gebühren und Rabatte)
+- Tischzeit und Artikel, die über eine **Spielerabrechnung** bezahlt wurden, datiert auf den Zeitpunkt der
+  Abrechnung
+- Abonnementumsätze (anteilige Schätzung)
 
 **Nicht enthalten:**
-- Laufende Sitzungen
-- Buchungen aus Spielerabrechnungen (diese sind interne Anpassungen)
+- Artikel auf noch offenen Rechnungen – sie werden gezählt, sobald die Rechnung kassiert wurde
+- Ohne Kassieren beendete Sitzungen (es wurde kein Beleg ausgestellt)
 - Tische in Wartung oder mit pausiertem Betrieb
 
 **Automatisches Laden:** Der Bericht für den aktuellen Tag wird automatisch erstellt, wenn Sie die Berichtsseite öffnen.
@@ -472,7 +500,12 @@ Der Tab **MwSt. / TVA** der Berichtsseite bereitet Ihre regelmäßige MwSt.-Erkl
    - Gesamt HT (ohne MwSt.)
    - TVA (MwSt.-Betrag)
    - Gesamt TTC (einschließlich MwSt.)
-3. Unter der Tabelle wird eine Aufschlüsselung nach Kategorie (Tischzeit, Getränke, Rabatte, Sonstiges) angezeigt.
+3. Unter der Tabelle wird eine Aufschlüsselung nach Kategorie (Tischzeit, Getränke, Rabatte, Erstattungen, Sonstiges) angezeigt.
+
+Verkäufe werden **zum Zeitpunkt der Bezahlung** gezählt: beim Kassieren (datiert nach dem Beleg) oder
+wenn ein Spieler seinen Anteil abrechnet. Artikel auf einer noch offenen Rechnung sind erst enthalten,
+wenn sie kassiert wurde. Eine Sitzung, die am Ende eines Zeitraums über Mitternacht hinaus läuft, wird
+daher in dem Zeitraum ausgewiesen, in dem sie bezahlt wird.
 
 ### Zeitraum abschließen
 
@@ -489,7 +522,7 @@ Klicken Sie auf **CSV-Journal exportieren**, um jede einzelne Verkaufsposition d
 ### MwSt.-Berichte korrekt halten
 
 - Legen Sie den MwSt.-Satz für jedes Getränk und jeden Tischtyp unter Admin korrekt fest (siehe [Getränkekarte verwalten](#drink-menu-management) und [Tischtypen & Inventar](#table-types--inventory)).
-- Verwenden Sie zum Beenden von Sitzungen mit Umsätzen **immer „✓ Kassieren“ → Zahlung abschließen** – dadurch wird die Tischzeitgebühr erfasst und ein fortlaufend nummerierter Beleg ausgestellt. Wenn Sie eine Sitzung auf andere Weise beenden, fehlt diese Tischzeitgebühr im MwSt.-Bericht.
+- Verwenden Sie zum Beenden von Sitzungen mit Umsätzen **immer „✓ Kassieren“ → Zahlung abschließen** – dadurch wird die Tischzeitgebühr erfasst und ein fortlaufend nummerierter Beleg ausgestellt. Auf andere Weise beendete Sitzungen haben keinen Beleg und fehlen im MwSt.- und im Finanzbericht.
 - Tragen Sie Ihre **Steuer- / Rechtsangaben** in den Einstellungen ein (SIRET, TVA-Nummer, MwSt.-Regelung usw.), damit sie beim Einreichen verfügbar sind.
 
 ---

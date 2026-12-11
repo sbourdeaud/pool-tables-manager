@@ -14,6 +14,7 @@ const { sendMail } = require('./src/mailer');
 const { getCardProvider, getPublicConfig } = require('./src/payments/provider');
 const { createBackupService } = require('./src/backup');
 const { estimateWaitlistEntries } = require('./src/waitlist-estimates');
+const { paidSaleLines, proratedSubscriptionCents, saleCategory } = require('./src/sales-ledger');
 const { createVenueEventRoutes } = require('./src/venue-events');
 
 const app = express();
@@ -589,6 +590,8 @@ app.post('/api/reports/email', requireAuth, async (req, res) => {
         ${breakdownRows}
         <tr><td style="padding:6px 0">Drinks/Bar</td><td style="text-align:right;padding:6px 0">${money(r.drinksTotal)}</td></tr>
         <tr><td style="padding:6px 0">Subscriptions</td><td style="text-align:right;padding:6px 0">${money(r.subscriptionsTotal)}</td></tr>
+        ${Number(r.discountsTotal) > 0 ? `<tr><td style="padding:6px 0">Discounts</td><td style="text-align:right;padding:6px 0">-${money(r.discountsTotal)}</td></tr>` : ''}
+        ${Number(r.refundsTotal) > 0 ? `<tr><td style="padding:6px 0">Refunds (credit notes)</td><td style="text-align:right;padding:6px 0">-${money(r.refundsTotal)}</td></tr>` : ''}
       </table>
     </div>`;
 
@@ -641,95 +644,52 @@ app.get('/api/reports/financial', requireAuth, async (req, res) => {
       endDate = new Date(parseInt(year), 11, 31, 23, 59, 59, 999);
     }
     
-    // Get all completed sessions in the period
-    const sessions = await prisma.$queryRaw`
-      SELECT s.id, s.table_id, s.started_at, s.ended_at, s.number_of_players
-      FROM "Session" s
-      WHERE s.status = 'ended'
-      AND s.ended_at >= ${startDate}
-      AND s.ended_at <= ${endDate}
-    `;
-    
-    // Calculate table charges by type
+    // Every figure comes from the paid sales ledger (checkouts and player settlements),
+    // so the report matches receipts, the VAT report and day-close totals.
+    const lines = await paidSaleLines(prisma, startDate, endDate);
+    const sessionIds = [...new Set(lines.map(line => line.sessionId))];
+    const sessions = sessionIds.length
+      ? ((await prisma.session.findMany({ where: { id: { in: sessionIds } }, select: { id: true, tableId: true, startedAt: true, endedAt: true } })) || [])
+      : [];
+    const tableIds = [...new Set(sessions.map(session => session.tableId))];
+    const tables = tableIds.length
+      ? ((await prisma.poolTable.findMany({ where: { id: { in: tableIds } }, select: { id: true, number: true, tableTypeId: true } })) || [])
+      : [];
+    const typeIds = [...new Set(tables.map(table => table.tableTypeId))];
+    const types = typeIds.length
+      ? ((await prisma.tableType.findMany({ where: { id: { in: typeIds } }, select: { id: true, name_en: true } })) || [])
+      : [];
+    const sessionById = new Map(sessions.map(session => [session.id, session]));
+    const tableById = new Map(tables.map(table => [table.id, table]));
+    const typeById = new Map(types.map(type => [type.id, type]));
+    const tableOfSession = (sessionId) => tableById.get(sessionById.get(sessionId)?.tableId);
+    const typeNameOfSession = (sessionId) => typeById.get(tableOfSession(sessionId)?.tableTypeId)?.name_en || 'Unknown';
+
+    const summarize = (subset) => {
+      const totals = { tables: 0, drinks: 0, discounts: 0 };
+      for(const line of subset){
+        if(line.category === 'table') totals.tables += line.totalCents || 0;
+        else if(line.category === 'discount') totals.discounts -= line.totalCents || 0;
+        else totals.drinks += line.totalCents || 0;
+      }
+      return totals;
+    };
+
     const byTableType = {};
-    let totalTableCharges = 0;
-    
-    for(const sess of sessions){
-      // Get table type
-      const tableData = await prisma.$queryRawUnsafe(`
-        SELECT tt.name_en, tt.base_hourly_cents
-        FROM "PoolTable" pt
-        JOIN "TableType" tt ON pt.table_type_id = tt.id
-        WHERE pt.id = $1::uuid
-      `, sess.table_id);
-      const table = Array.isArray(tableData) ? tableData[0] : tableData;
-      
-      if(table && sess.started_at && sess.ended_at){
-        const nonSubscriberStartMeta = await prisma.tabLineItem.findFirst({ where: { sessionId: sess.id, type: 'meta', description: 'non_subscriber_started_at' } });
-        const chargeStart = getNonSubscriberChargeStart(sess.started_at, nonSubscriberStartMeta);
-        const elapsedMs = new Date(sess.ended_at).getTime() - chargeStart;
-        const hoursCharged = Math.ceil(elapsedMs / 3600000);
-        
-        // Check for subscriber discount
-        const subscriberMeta = await prisma.tabLineItem.findFirst({
-          where: { sessionId: sess.id, type: 'meta', description: 'subscriber_count' }
-        });
-        const subscriberCount = subscriberMeta ? subscriberMeta.quantity : 0;
-        const nonSubscriberCount = (sess.number_of_players || 1) - subscriberCount;
-        
-        let tableCharge = 0;
-        if(nonSubscriberCount > 0){
-          const baseCharge = hoursCharged * table.base_hourly_cents;
-          if(subscriberCount > 0){
-            const discountSetting = await prisma.setting.findUnique({ where: { key: 'subscriber_discount' } });
-            const discountPercent = discountSetting ? parseFloat(discountSetting.value) : 50;
-            tableCharge = Math.round(baseCharge * (1 - discountPercent / 100));
-          } else {
-            tableCharge = baseCharge;
-          }
-        }
-        
-        if(!byTableType[table.name_en]) byTableType[table.name_en] = 0;
-        byTableType[table.name_en] += tableCharge;
-        totalTableCharges += tableCharge;
-      }
+    for(const line of lines){
+      if(line.category !== 'table') continue;
+      const name = typeNameOfSession(line.sessionId);
+      byTableType[name] = (byTableType[name] || 0) + (line.totalCents || 0);
     }
-    
-    // Get drinks total from all tab line items in the period
-    const sessionIds = sessions.map(s => s.id);
-    let drinksTotal = 0;
-    
-    if(sessionIds.length > 0){
-      const items = await prisma.tabLineItem.findMany({
-        where: {
-          sessionId: { in: sessionIds },
-          type: { notIn: ['meta', 'settlement', 'table_settlement'] },
-          voidedAt: null
-        }
-      });
-      drinksTotal = items.reduce((sum, item) => sum + (item.totalCents || 0), 0);
-    }
-    
-    // Get subscriptions total (subscriptions that were active during the period)
-    const subscriptions = await prisma.subscription.findMany({
-      where: {
-        active_from: { lte: endDate }
-      }
-    });
-    
-    let subscriptionsTotal = 0;
-    for(const sub of subscriptions){
-      const subStart = new Date(sub.active_from);
-      // Count how many months this subscription was active in the period
-      if(subStart <= endDate){
-        subscriptionsTotal += sub.monthly_fee_cents;
-      }
-    }
-    
+    const { tables: totalTableCharges, drinks: drinksTotal, discounts: discountsTotal } = summarize(lines);
+
+    const subscriptions = (await prisma.subscription.findMany({ where: { active_from: { lte: endDate } } })) || [];
+    const subscriptionsTotal = proratedSubscriptionCents(subscriptions, startDate, endDate);
+
     const periodCreditNotes = (await prisma.creditNote.findMany({ where: { createdAt: { gte: startDate, lte: endDate } } })) || [];
     const refundsTotalCents = periodCreditNotes.reduce((sum, note) => sum + (note.totalTtcCents || 0), 0);
-    const totalRevenue = totalTableCharges + drinksTotal + subscriptionsTotal - refundsTotalCents;
-    
+    const totalRevenue = totalTableCharges + drinksTotal - discountsTotal + subscriptionsTotal - refundsTotalCents;
+
     // For weekly, monthly and quarterly reports, generate time series data
     let timeSeries = null;
     if(periodType === 'week' || periodType === 'month' || periodType === 'quarter'){
@@ -742,10 +702,10 @@ app.get('/api/reports/financial', requireAuth, async (req, res) => {
       } else {
         numPeriods = Math.ceil((endDate - startDate) / (7 * 24 * 60 * 60 * 1000));
       }
-      
+
       for(let i = 0; i < numPeriods; i++){
         let periodStart, periodEnd, label;
-        
+
         if(periodType === 'week'){
           // Daily breakdown for week
           periodStart = new Date(startDate.getTime() + (i * 24 * 60 * 60 * 1000));
@@ -764,92 +724,36 @@ app.get('/api/reports/financial', requireAuth, async (req, res) => {
           periodEnd = new Date(Math.min(periodStart.getTime() + (7 * 24 * 60 * 60 * 1000) - 1, endDate.getTime()));
           label = `Week ${i+1}`;
         }
-        
+
         // Get day of week for monthly reports (week reports already have it in label)
         const dayNames = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
         const dayOfWeek = periodType === 'month' ? dayNames[periodStart.getDay()] : null;
-        
-        // Get sessions for this period
-        const periodSessions = sessions.filter(s => {
-          const endedAt = new Date(s.ended_at);
-          return endedAt >= periodStart && endedAt <= periodEnd;
+
+        const periodLines = lines.filter(line => {
+          const soldAt = new Date(line.soldAt);
+          return soldAt >= periodStart && soldAt <= periodEnd;
         });
-        
-        let periodTables = 0;
-        let periodDrinks = 0;
-        let periodSubs = 0;
-        
-        // Calculate table charges for period
-        for(const sess of periodSessions){
-          const tableData = await prisma.$queryRawUnsafe(`
-            SELECT tt.base_hourly_cents
-            FROM "PoolTable" pt
-            JOIN "TableType" tt ON pt.table_type_id = tt.id
-            WHERE pt.id = $1::uuid
-          `, sess.table_id);
-          const table = Array.isArray(tableData) ? tableData[0] : tableData;
-          
-          if(table && sess.started_at && sess.ended_at){
-            const nonSubscriberStartMeta = await prisma.tabLineItem.findFirst({ where: { sessionId: sess.id, type: 'meta', description: 'non_subscriber_started_at' } });
-            const chargeStart = getNonSubscriberChargeStart(sess.started_at, nonSubscriberStartMeta);
-            const elapsedMs = new Date(sess.ended_at).getTime() - chargeStart;
-            const hoursCharged = Math.ceil(elapsedMs / 3600000);
-            
-            const subscriberMeta = await prisma.tabLineItem.findFirst({
-              where: { sessionId: sess.id, type: 'meta', description: 'subscriber_count' }
-            });
-            const subscriberCount = subscriberMeta ? subscriberMeta.quantity : 0;
-            const nonSubscriberCount = (sess.number_of_players || 1) - subscriberCount;
-            
-            if(nonSubscriberCount > 0){
-              const baseCharge = hoursCharged * table.base_hourly_cents;
-              if(subscriberCount > 0){
-                const discountSetting = await prisma.setting.findUnique({ where: { key: 'subscriber_discount' } });
-                const discountPercent = discountSetting ? parseFloat(discountSetting.value) : 50;
-                periodTables += Math.round(baseCharge * (1 - discountPercent / 100));
-              } else {
-                periodTables += baseCharge;
-              }
-            }
-          }
-        }
-        
-        // Calculate drinks for period
-        const periodSessionIds = periodSessions.map(s => s.id);
-        if(periodSessionIds.length > 0){
-          const items = await prisma.tabLineItem.findMany({
-            where: {
-              sessionId: { in: periodSessionIds },
-              type: { not: 'meta' },
-              voidedAt: null
-            }
-          });
-          periodDrinks = items.reduce((sum, item) => sum + (item.totalCents || 0), 0);
-        }
-        
-        // Subscriptions (distributed evenly across period for simplicity)
-        if(subscriptionsTotal > 0){
-          periodSubs = Math.round(subscriptionsTotal / numPeriods);
-        }
-        
+        const period = summarize(periodLines);
+        const periodSubs = proratedSubscriptionCents(subscriptions, periodStart, periodEnd);
+
         timeSeries.push({
           label,
           dayOfWeek,
-          tables: periodTables,
-          drinks: periodDrinks,
+          tables: period.tables,
+          drinks: period.drinks - period.discounts,
           subscriptions: periodSubs,
-          total: periodTables + periodDrinks + periodSubs
+          total: period.tables + period.drinks - period.discounts + periodSubs
         });
       }
     }
-    
+
     // For monthly reports, calculate day of week analysis
     let dayOfWeekAnalysis = null;
     if(periodType === 'month' && timeSeries){
       const dayNames = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
       const dayAbbr = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
       const dayTotals = {};
-      
+
       for(const entry of timeSeries){
         if(entry.dayOfWeek){
           if(!dayTotals[entry.dayOfWeek]){
@@ -859,7 +763,7 @@ app.get('/api/reports/financial', requireAuth, async (req, res) => {
           dayTotals[entry.dayOfWeek].count += 1;
         }
       }
-      
+
       dayOfWeekAnalysis = dayAbbr.map((abbr, idx) => ({
         day: dayNames[idx],
         abbr: abbr,
@@ -867,74 +771,31 @@ app.get('/api/reports/financial', requireAuth, async (req, res) => {
         count: dayTotals[abbr] ? dayTotals[abbr].count : 0
       })).sort((a, b) => b.total - a.total);
     }
-    
-    // For daily reports, include detailed charges
+
+    // For daily reports, include the paid lines of each session
     let details = null;
     if(periodType === 'day'){
-      details = [];
-      for(const sess of sessions){
-        const tableData = await prisma.$queryRawUnsafe(`
-          SELECT pt.number, tt.name_en
-          FROM "PoolTable" pt
-          JOIN "TableType" tt ON pt.table_type_id = tt.id
-          WHERE pt.id = $1::uuid
-        `, sess.table_id);
-        const table = Array.isArray(tableData) ? tableData[0] : tableData;
-        
-        const items = await prisma.tabLineItem.findMany({
-          where: { sessionId: sess.id, type: { notIn: ['meta', 'settlement', 'table_settlement'] }, voidedAt: null }
-        });
-        
-        const nonSubscriberStartMeta = await prisma.tabLineItem.findFirst({ where: { sessionId: sess.id, type: 'meta', description: 'non_subscriber_started_at' } });
-        const chargeStart = getNonSubscriberChargeStart(sess.started_at, nonSubscriberStartMeta);
-        const elapsedMs = new Date(sess.ended_at).getTime() - chargeStart;
-        const hoursCharged = Math.ceil(elapsedMs / 3600000);
-        
-        // Calculate table charge for this session
-        const subscriberMeta = await prisma.tabLineItem.findFirst({
-          where: { sessionId: sess.id, type: 'meta', description: 'subscriber_count' }
-        });
-        const subscriberCount = subscriberMeta ? subscriberMeta.quantity : 0;
-        const nonSubscriberCount = (sess.number_of_players || 1) - subscriberCount;
-        
-        let tableCharge = 0;
-        if(table && nonSubscriberCount > 0){
-          const tableType = await prisma.$queryRawUnsafe(`
-            SELECT tt.base_hourly_cents
-            FROM "PoolTable" pt
-            JOIN "TableType" tt ON pt.table_type_id = tt.id
-            WHERE pt.id = $1::uuid
-          `, sess.table_id);
-          const tt = Array.isArray(tableType) ? tableType[0] : tableType;
-          
-          if(tt){
-            const baseCharge = hoursCharged * tt.base_hourly_cents;
-            if(subscriberCount > 0){
-              const discountSetting = await prisma.setting.findUnique({ where: { key: 'subscriber_discount' } });
-              const discountPercent = discountSetting ? parseFloat(discountSetting.value) : 50;
-              tableCharge = Math.round(baseCharge * (1 - discountPercent / 100));
-            } else {
-              tableCharge = baseCharge;
-            }
-          }
-        }
-        
-        details.push({
-          sessionId: sess.id,
-          tableType: table?.name_en || 'Unknown',
-          tableNumber: table?.number || '?',
-          tableCharge,
-          hoursCharged,
-          items: items.map(i => ({
-            id: i.id,
-            description: i.description,
-            quantity: i.quantity,
-            totalCents: i.totalCents
+      details = sessionIds.map(sessionId => {
+        const session = sessionById.get(sessionId);
+        const sessionLines = lines.filter(line => line.sessionId === sessionId);
+        const endedAt = session?.endedAt ? new Date(session.endedAt).getTime() : null;
+        const startedAt = session?.startedAt ? new Date(session.startedAt).getTime() : null;
+        return {
+          sessionId,
+          tableType: typeNameOfSession(sessionId),
+          tableNumber: tableOfSession(sessionId)?.number || '?',
+          tableCharge: summarize(sessionLines).tables,
+          hoursCharged: startedAt !== null && endedAt !== null ? Math.ceil((endedAt - startedAt) / 3600000) : null,
+          items: sessionLines.filter(line => line.category !== 'table').map(line => ({
+            id: line.id,
+            description: line.description,
+            quantity: line.quantity,
+            totalCents: line.totalCents
           }))
-        });
-      }
+        };
+      });
     }
-    
+
     // Payment methods breakdown (only when the optional POS feature is enabled).
     let byPaymentMethod = null;
     if(await isPosEnabled()){
@@ -951,6 +812,7 @@ app.get('/api/reports/financial', requireAuth, async (req, res) => {
       byTableType,
       drinksTotal,
       subscriptionsTotal,
+      discountsTotal,
       refundsTotal: refundsTotalCents,
       tableChargesTotal: totalTableCharges,
       ...(timeSeries && { timeSeries }),
@@ -1162,13 +1024,12 @@ function resolveVatPeriod(query){
   return { startDate, endDate, periodKey };
 }
 
-// Aggregate every non-voided tab line item in a date range, grouped by VAT rate.
-// Reporting is based on persisted sale records (not a live recomputation) so that
-// discounts and corrections are reflected, consistent with the anti-fraud ledger.
+// Aggregate the sales paid in a date range (checkouts and player settlements, see
+// src/sales-ledger.js) plus credit notes, grouped by VAT rate. Reporting is based on
+// persisted sale records (not a live recomputation) so that discounts and corrections
+// are reflected, consistent with the anti-fraud ledger.
 async function aggregateVat(startDate, endDate){
-  const saleItems = await prisma.tabLineItem.findMany({
-    where: { createdAt: { gte: startDate, lte: endDate }, voidedAt: null, type: { not: 'meta' } }
-  });
+  const saleItems = (await paidSaleLines(prisma, startDate, endDate)).map(line => ({ ...line, createdAt: line.soldAt }));
   const creditNotes = (await prisma.creditNote.findMany({ where: { createdAt: { gte: startDate, lte: endDate } } })) || [];
   const creditLines = [];
   for(const note of creditNotes){
@@ -1202,11 +1063,7 @@ async function aggregateVat(startDate, endDate){
     grandTotalTtcCents += item.totalCents;
     grandVatCents += vat;
 
-    const cat = item.type === 'table_time' || item.type === 'table_settlement' ? 'table'
-      : item.type === 'discount' ? 'discount'
-      : item.type === 'credit_note' ? 'refund'
-      : (item.type === 'drink' || item.type === 'menu_item') ? 'drinks'
-      : 'other';
+    const cat = item.type === 'credit_note' ? 'refund' : saleCategory(item.type);
     byCategory[cat] += item.totalCents;
   }
 
@@ -3808,14 +3665,16 @@ app.get('/api/subscriptions', requireAuth, async (req, res) => {
 
 app.post('/api/subscriptions/:id/renew', requireAuth, async (req, res) => {
   try {
-    const { id } = req.params;
-    const updated = await prisma.subscription.update({
-      where: { id },
-      data: { activeFrom: new Date() }
+    // Start a new billing period; active_from keeps the original start for revenue reports.
+    await prisma.subscription.update({
+      where: { id: req.params.id },
+      data: { current_period_start: new Date() }
     });
     res.json({ success: true });
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    if (err.code === 'P2025') return res.status(404).json({ error: 'not_found' });
+    console.error(err);
+    res.status(500).json({ error: 'db_error' });
   }
 });
 

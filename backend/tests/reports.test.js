@@ -61,6 +61,35 @@ describe('Reports', () => {
     expect(res.body.totalRevenue).toBeDefined();
   });
 
+  test('GET /api/reports/financial reports paid sales once, by table type, with prorated subscriptions', async () => {
+    const paidAt = new Date('2026-12-11T15:00:00');
+    prisma.state.receipts.push({ id: 'r1', sessionId: 's1', createdAt: paidAt });
+    prisma.tabLineItem.findMany.mockImplementation(async ({ where }) => [
+      { id: 'tt', sessionId: 's1', type: 'table_time', quantity: 1, unitPrice: 3000, totalCents: 3000, createdAt: paidAt },
+      { id: 'beer', sessionId: 's1', type: 'menu_item', quantity: 2, unitPrice: 600, totalCents: 1200, createdAt: new Date('2026-12-11T14:00:00') },
+      { id: 'disc', sessionId: 's1', type: 'discount', quantity: 1, unitPrice: -200, totalCents: -200, createdAt: paidAt },
+      { id: 'open', sessionId: 's2', type: 'menu_item', quantity: 1, unitPrice: 900, totalCents: 900, createdAt: paidAt },
+      { id: 'settled', sessionId: 's2', type: 'table_settlement', quantity: 1, unitPrice: -500, totalCents: -500, createdAt: new Date('2026-12-11T13:00:00') },
+    ].filter((item) => (where.type?.in ? where.type.in.includes(item.type) : where.sessionId.in.includes(item.sessionId) && !where.type.notIn.includes(item.type))));
+    prisma.session.findMany.mockResolvedValue([
+      { id: 's1', tableId: 't1', startedAt: new Date('2026-12-11T13:00:00'), endedAt: paidAt },
+      { id: 's2', tableId: 't2', startedAt: new Date('2026-12-11T12:00:00'), endedAt: null },
+    ]);
+    prisma.poolTable.findMany.mockResolvedValue([{ id: 't1', number: 1, tableTypeId: 'american' }, { id: 't2', number: 10, tableTypeId: 'snooker' }]);
+    prisma.tableType.findMany.mockResolvedValue([{ id: 'american', name_en: 'American' }, { id: 'snooker', name_en: 'Snooker' }]);
+    prisma.subscription.findMany.mockResolvedValue([{ monthly_fee_cents: 3100, active_from: new Date('2026-01-01T00:00:00'), active_until: null }]);
+
+    const res = await agent.get('/api/reports/financial').query({ periodType: 'day', date: '2026-12-11' });
+
+    expect(res.status).toBe(200);
+    expect(res.body.byTableType).toEqual({ American: 3000, Snooker: 500 });
+    expect(res.body.drinksTotal).toBe(1200);
+    expect(res.body.discountsTotal).toBe(200);
+    expect(res.body.subscriptionsTotal).toBe(100);
+    expect(res.body.totalRevenue).toBe(3000 + 500 + 1200 - 200 + 100);
+    prisma.state.receipts.length = 0;
+  });
+
   test('GET /api/reports/invoices returns immutable receipt details with table and payments', async () => {
     const receipt = {
       id: 'receipt1',
