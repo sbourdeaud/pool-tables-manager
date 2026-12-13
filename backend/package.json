@@ -22,11 +22,11 @@
     "express": "^5.3.0",
     "express-rate-limit": "^8.7.5",
     "express-session": "^1.19.0",
-    "nodemailer": "^10.6.2",
+    "nodemailer": "^10.6.5",
     "openid-client": "^6.9.1",
     "prisma": "^7.10.1",
     "sharp": "^0.35.6",
-    "stripe": "^23.2.0"
+    "stripe": "^23.3.0"
   },
   "overrides": {
     "deepmerge-ts": "^8.0.0",
@@ -38,7 +38,7 @@
     "@eslint/js": "^10.0.1",
     "cross-env": "^10.1.0",
     "eslint": "^10.16.0",
-    "globals": "^17.14.0",
+    "globals": "^17.15.0",
     "jest": "^30.5.2",
     "supertest": "^7.3.2"
   },
