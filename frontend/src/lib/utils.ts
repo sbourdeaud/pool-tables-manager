@@ -23,10 +23,11 @@ const TABLE_BACKGROUND_PRESETS: Record<string, string> = {
   'preset-8': 'table-carom.png',
 }
 
-// Top-down table images span the tile width and are pinned to the top. Their height is capped at the
-// height of an idle dashboard tile (padding, header, status line and two button rows), so taller
-// occupied tiles keep the table undistorted and show the plain status colour below it.
-const TABLE_IMAGE_PRESETS = new Set(['preset-5', 'preset-6', 'preset-7', 'preset-8'])
+// Built-in flag and top-down table images span the tile width and are pinned to the top. Their height
+// is capped at the height of an idle dashboard tile (padding, header, status line and two button rows),
+// so taller occupied tiles keep the image undistorted and show the plain status colour below it.
+// Uploaded images have unknown proportions and keep covering the whole tile.
+const TABLE_IMAGE_PRESETS = new Set(Object.keys(TABLE_BACKGROUND_PRESETS))
 const TABLE_IMAGE_MAX_HEIGHT = 'calc(11.5rem + 2px)'
 
 export function tableBackgroundUrl(background?: string | null): string | null {
