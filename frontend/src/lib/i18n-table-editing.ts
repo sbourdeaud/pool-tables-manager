@@ -181,6 +181,7 @@ export const tableEditingTranslations: Record<Exclude<Language, 'en'>, Dict> = {
     'Your changes were not saved; please make them again.': 'لم تُحفظ تغييراتك؛ يُرجى إجراؤها مرة أخرى.',
     'Failed to save table changes': 'تعذّر حفظ تغييرات الطاولات',
     'Table changes saved': 'تم حفظ تغييرات الطاولات',
+    'The table will be removed from the venue.': 'ستُزال الطاولة من المكان.',
   },
   pt: {
     'Edit': 'Editar',
@@ -271,6 +272,7 @@ export const tableEditingTranslations: Record<Exclude<Language, 'en'>, Dict> = {
     'Your changes were not saved; please make them again.': '変更は保存されていません。もう一度行ってください。',
     'Failed to save table changes': 'テーブルの変更を保存できませんでした',
     'Table changes saved': 'テーブルの変更を保存しました',
+    'The table will be removed from the venue.': 'このテーブルは削除されます。',
   },
   ko: {
     'Edit': '편집',
@@ -301,5 +303,6 @@ export const tableEditingTranslations: Record<Exclude<Language, 'en'>, Dict> = {
     'Your changes were not saved; please make them again.': '변경 사항이 저장되지 않았으니 다시 진행해 주세요.',
     'Failed to save table changes': '테이블 변경 사항을 저장하지 못했습니다',
     'Table changes saved': '테이블 변경 사항이 저장되었습니다',
+    'The table will be removed from the venue.': '테이블이 제거됩니다.',
   },
 }
