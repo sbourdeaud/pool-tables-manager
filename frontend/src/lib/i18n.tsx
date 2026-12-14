@@ -16,6 +16,7 @@ import { langPt } from './i18n-lang-pt'
 import { langZh } from './i18n-lang-zh'
 import { langJa } from './i18n-lang-ja'
 import { langKo } from './i18n-lang-ko'
+import { tableEditingTranslations } from './i18n-table-editing'
 
 export type Language = 'en' | 'fr' | 'de' | 'es' | 'it' | 'nl' | 'ar' | 'pt' | 'zh' | 'ja' | 'ko'
 
@@ -1277,16 +1278,16 @@ const sessionCancellationTranslations: Record<Exclude<Language, 'en'>, Dict> = {
 
 const dictionaries: Record<Language, Dict> = {
   en: {},
-  fr: { ...fr, ...extra.fr, ...settingsFr, ...adminFr, ...publicInfoTranslations.fr, ...playerSearchTranslations.fr, ...tableRulesAndMotdTranslations.fr, ...tableRuleSummaryTranslations.fr, ...tableRuleDetailTranslations.fr, ...englishPoolFoulTranslations.fr, ...sessionCancellationTranslations.fr },
-  de: { ...de, ...extra.de, ...settingsDe, ...adminDe, ...publicInfoTranslations.de, ...playerSearchTranslations.de, ...tableRulesAndMotdTranslations.de, ...tableRuleSummaryTranslations.de, ...tableRuleDetailTranslations.de, ...englishPoolFoulTranslations.de, ...sessionCancellationTranslations.de },
-  es: { ...es, ...extra.es, ...settingsEs, ...adminEs, ...publicInfoTranslations.es, ...playerSearchTranslations.es, ...tableRulesAndMotdTranslations.es, ...tableRuleSummaryTranslations.es, ...tableRuleDetailTranslations.es, ...englishPoolFoulTranslations.es, ...sessionCancellationTranslations.es },
-  it: { ...it, ...extra.it, ...settingsIt, ...adminIt, ...publicInfoTranslations.it, ...playerSearchTranslations.it, ...tableRulesAndMotdTranslations.it, ...tableRuleSummaryTranslations.it, ...tableRuleDetailTranslations.it, ...englishPoolFoulTranslations.it, ...sessionCancellationTranslations.it },
-  nl: { ...langNl, ...publicInfoTranslations.nl, ...playerSearchTranslations.nl, ...tableRulesAndMotdTranslations.nl, ...tableRuleSummaryTranslations.nl, ...tableRuleDetailTranslations.nl, ...englishPoolFoulTranslations.nl, ...sessionCancellationTranslations.nl },
-  ar: { ...langAr, ...publicInfoTranslations.ar, ...playerSearchTranslations.ar, ...tableRulesAndMotdTranslations.ar, ...tableRuleSummaryTranslations.ar, ...tableRuleDetailTranslations.ar, ...englishPoolFoulTranslations.ar, ...sessionCancellationTranslations.ar },
-  pt: { ...langPt, ...publicInfoTranslations.pt, ...playerSearchTranslations.pt, ...tableRulesAndMotdTranslations.pt, ...tableRuleSummaryTranslations.pt, ...tableRuleDetailTranslations.pt, ...englishPoolFoulTranslations.pt, ...sessionCancellationTranslations.pt },
-  zh: { ...langZh, ...publicInfoTranslations.zh, ...playerSearchTranslations.zh, ...tableRulesAndMotdTranslations.zh, ...tableRuleSummaryTranslations.zh, ...tableRuleDetailTranslations.zh, ...englishPoolFoulTranslations.zh, ...sessionCancellationTranslations.zh },
-  ja: { ...langJa, ...publicInfoTranslations.ja, ...playerSearchTranslations.ja, ...tableRulesAndMotdTranslations.ja, ...tableRuleSummaryTranslations.ja, ...tableRuleDetailTranslations.ja, ...englishPoolFoulTranslations.ja, ...sessionCancellationTranslations.ja },
-  ko: { ...langKo, ...publicInfoTranslations.ko, ...playerSearchTranslations.ko, ...tableRulesAndMotdTranslations.ko, ...tableRuleSummaryTranslations.ko, ...tableRuleDetailTranslations.ko, ...englishPoolFoulTranslations.ko, ...sessionCancellationTranslations.ko },
+  fr: { ...tableEditingTranslations.fr, ...fr, ...extra.fr, ...settingsFr, ...adminFr, ...publicInfoTranslations.fr, ...playerSearchTranslations.fr, ...tableRulesAndMotdTranslations.fr, ...tableRuleSummaryTranslations.fr, ...tableRuleDetailTranslations.fr, ...englishPoolFoulTranslations.fr, ...sessionCancellationTranslations.fr },
+  de: { ...tableEditingTranslations.de, ...de, ...extra.de, ...settingsDe, ...adminDe, ...publicInfoTranslations.de, ...playerSearchTranslations.de, ...tableRulesAndMotdTranslations.de, ...tableRuleSummaryTranslations.de, ...tableRuleDetailTranslations.de, ...englishPoolFoulTranslations.de, ...sessionCancellationTranslations.de },
+  es: { ...tableEditingTranslations.es, ...es, ...extra.es, ...settingsEs, ...adminEs, ...publicInfoTranslations.es, ...playerSearchTranslations.es, ...tableRulesAndMotdTranslations.es, ...tableRuleSummaryTranslations.es, ...tableRuleDetailTranslations.es, ...englishPoolFoulTranslations.es, ...sessionCancellationTranslations.es },
+  it: { ...tableEditingTranslations.it, ...it, ...extra.it, ...settingsIt, ...adminIt, ...publicInfoTranslations.it, ...playerSearchTranslations.it, ...tableRulesAndMotdTranslations.it, ...tableRuleSummaryTranslations.it, ...tableRuleDetailTranslations.it, ...englishPoolFoulTranslations.it, ...sessionCancellationTranslations.it },
+  nl: { ...tableEditingTranslations.nl, ...langNl, ...publicInfoTranslations.nl, ...playerSearchTranslations.nl, ...tableRulesAndMotdTranslations.nl, ...tableRuleSummaryTranslations.nl, ...tableRuleDetailTranslations.nl, ...englishPoolFoulTranslations.nl, ...sessionCancellationTranslations.nl },
+  ar: { ...tableEditingTranslations.ar, ...langAr, ...publicInfoTranslations.ar, ...playerSearchTranslations.ar, ...tableRulesAndMotdTranslations.ar, ...tableRuleSummaryTranslations.ar, ...tableRuleDetailTranslations.ar, ...englishPoolFoulTranslations.ar, ...sessionCancellationTranslations.ar },
+  pt: { ...tableEditingTranslations.pt, ...langPt, ...publicInfoTranslations.pt, ...playerSearchTranslations.pt, ...tableRulesAndMotdTranslations.pt, ...tableRuleSummaryTranslations.pt, ...tableRuleDetailTranslations.pt, ...englishPoolFoulTranslations.pt, ...sessionCancellationTranslations.pt },
+  zh: { ...tableEditingTranslations.zh, ...langZh, ...publicInfoTranslations.zh, ...playerSearchTranslations.zh, ...tableRulesAndMotdTranslations.zh, ...tableRuleSummaryTranslations.zh, ...tableRuleDetailTranslations.zh, ...englishPoolFoulTranslations.zh, ...sessionCancellationTranslations.zh },
+  ja: { ...tableEditingTranslations.ja, ...langJa, ...publicInfoTranslations.ja, ...playerSearchTranslations.ja, ...tableRulesAndMotdTranslations.ja, ...tableRuleSummaryTranslations.ja, ...tableRuleDetailTranslations.ja, ...englishPoolFoulTranslations.ja, ...sessionCancellationTranslations.ja },
+  ko: { ...tableEditingTranslations.ko, ...langKo, ...publicInfoTranslations.ko, ...playerSearchTranslations.ko, ...tableRulesAndMotdTranslations.ko, ...tableRuleSummaryTranslations.ko, ...tableRuleDetailTranslations.ko, ...englishPoolFoulTranslations.ko, ...sessionCancellationTranslations.ko },
 }
 
 function interpolate(template: string, vars?: Record<string, string | number>): string {

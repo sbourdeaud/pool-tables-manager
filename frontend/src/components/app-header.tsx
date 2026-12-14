@@ -1,6 +1,6 @@
 import * as React from 'react'
 import { NavLink, Link } from 'react-router-dom'
-import { LogOut, Moon, Sun } from 'lucide-react'
+import { Check, LogOut, Moon, Pencil, Sun } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { BuildIdentifier } from '@/components/build-identifier'
 import { useSettings } from '@/components/settings/settings-context'
@@ -8,6 +8,7 @@ import { useToast } from '@/components/toast'
 import { applyTheme, getStoredTheme, type Theme } from '@/lib/theme'
 import { playPoolBallSound } from '@/lib/audio'
 import { apiLogout } from '@/lib/api'
+import { useDashboardEdit } from '@/lib/dashboard-edit'
 import { cn } from '@/lib/utils'
 import { LanguageSelect, useI18n } from '@/lib/i18n'
 
@@ -21,6 +22,7 @@ export function AppHeader() {
   const { settings } = useSettings()
   const { t } = useI18n()
   const { toast } = useToast()
+  const dashboardEdit = useDashboardEdit()
   const [theme, setTheme] = React.useState<Theme>(getStoredTheme())
   const [loggingOut, setLoggingOut] = React.useState(false)
   const logoutPending = React.useRef(false)
@@ -104,6 +106,21 @@ export function AppHeader() {
           </a>
         </nav>
         <div className="ml-auto flex shrink-0 items-center gap-1">
+          {dashboardEdit.available && (
+            <Button
+              variant={dashboardEdit.editing ? 'default' : 'outline'}
+              size="sm"
+              className="mr-1"
+              aria-pressed={dashboardEdit.editing}
+              title={dashboardEdit.editing ? t('Save changes and exit edit mode') : t('Add, remove and reorder tables')}
+              disabled={dashboardEdit.saving}
+              aria-busy={dashboardEdit.saving}
+              onClick={dashboardEdit.toggle}
+            >
+              {dashboardEdit.editing ? <Check /> : <Pencil />}
+              {dashboardEdit.editing ? (dashboardEdit.saving ? t('Saving…') : t('Done')) : t('Edit')}
+            </Button>
+          )}
           <LanguageSelect className="mr-1 hidden sm:flex" />
           <Button variant="ghost" size="icon" onClick={toggleTheme} aria-label={t('Toggle theme')} title={t('Toggle theme')}>
             {theme === 'dark' ? <Sun /> : <Moon />}

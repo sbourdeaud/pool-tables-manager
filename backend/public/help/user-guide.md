@@ -58,7 +58,7 @@ Tables are grouped by type (American, English Pool, Snooker, Carom, Pyramid, …
 - **Red tiles** = Active sessions
 - Each table type can show a **tile background** (a flag, a top-down table or an uploaded picture) under
   the green/red tint — see [Table Types & Inventory](#table-types--inventory)
-- Maintenance tables are hidden from the dashboard (manage them in Admin → Table Types & Inventory)
+- Maintenance tables are hidden from the dashboard (show them with **Edit**, or manage them in Admin → Table Types & Inventory)
 
 Two layouts are available (choose in **Settings → Dashboard layout**):
 
@@ -70,6 +70,23 @@ Two layouts are available (choose in **Settings → Dashboard layout**):
 In both layouts you can reorder the table-type groups: in Sections mode drag the **⋮⋮ grip** at the
 left of a group header. The order is saved for all staff devices and is also used by the public
 status board.
+
+### Editing Tables on the Dashboard
+
+Press **Edit** in the top bar to change the tables without leaving the dashboard:
+
+- A grey **+** tile after the last table of each type adds a table of that type.
+- The small **−** in the corner of a tile removes the table, after you confirm.
+- Drag tiles to reorder them within their type, and drag the type groups (or tabs) to reorder the types.
+  Table numbers update as you go: tables are numbered 1, 2, 3… in dashboard order.
+- Tables in maintenance are shown in amber; **Remove from maintenance** puts them back in service.
+- Switch between the **Single list** and **Tabs** layouts.
+- Tables with an active session show a lock: they keep their number (customers' QR links use it) and
+  cannot be moved or removed. The other tables are numbered around them.
+
+Press **Done** (the same button) to save everything at once, or **Cancel** to discard the changes. If
+another device changes the tables, or a session starts on a table you changed, while you are editing,
+nothing is saved and the dashboard reloads so you can make the changes again.
 
 ### Table Information
 

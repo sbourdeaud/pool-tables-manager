@@ -1,8 +1,8 @@
 import * as React from 'react'
 import { Link } from 'react-router-dom'
-import { User, Plus, Minus, ArrowLeftRight, Beer, Play, Wrench, Trash2, Bell, Check, X, CheckCircle2, GripVertical, ChevronDown, Search, UserPlus } from 'lucide-react'
+import { User, Plus, Minus, ArrowLeftRight, Beer, Play, Wrench, Trash2, Bell, Check, X, CheckCircle2, GripVertical, ChevronDown, Search, UserPlus, Lock, Rows3, PanelTop, Pencil } from 'lucide-react'
 import { DndContext, closestCenter, KeyboardSensor, PointerSensor, useSensor, useSensors, type DragEndEvent } from '@dnd-kit/core'
-import { SortableContext, horizontalListSortingStrategy, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable'
+import { SortableContext, horizontalListSortingStrategy, rectSortingStrategy, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
 import { restrictToHorizontalAxis, restrictToVerticalAxis } from '@dnd-kit/modifiers'
 import {
@@ -17,6 +17,7 @@ import {
   apiCancelOrder,
   apiPendingOrders,
   apiRemoveTabItem,
+  apiSaveTableArrangement,
   apiSeatWaitlistEntry,
   apiSessionDetail,
   apiSessions,
@@ -47,6 +48,9 @@ import { chargedHours, elapsedDuration, money, minutesAgo } from '@/lib/format'
 import { formatWaitTime } from '@/lib/waitlist-format'
 import { lookingForPlayersLabel } from '@/lib/player-search'
 import { useSettings } from '@/components/settings/settings-context'
+import { ConfirmDialog } from '@/components/settings/confirm-dialog'
+import { useDashboardEdit } from '@/lib/dashboard-edit'
+import { addTable, arrangementChanged, arrangementRequest, computeNumbers, createDraft, moveTable, moveType, removeTable, setReleased, type DraftTable, type TableDraft } from '@/lib/table-arrangement'
 import { useToast } from '@/components/toast'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
@@ -109,6 +113,9 @@ export function DashboardPage() {
     })
     setTotals(nextTotals)
     setLoading(false)
+    return tablesRes.ok && typesRes.ok && sessionsRes.ok
+      ? { tables: tablesRes.data || [], types: typesRes.data || [], sessions: sessionsRes.data || [] }
+      : null
   }, [])
 
   const loadOrders = React.useCallback(async () => {
@@ -276,6 +283,134 @@ export function DashboardPage() {
     })
   }
 
+  // ---- Edit mode (toggled from the header) ----
+  const edit = useDashboardEdit()
+  const editing = edit.editing
+  const [draft, setDraft] = React.useState<TableDraft | null>(null)
+  const [draftLayout, setDraftLayout] = React.useState<'tabs' | 'sections'>(layout)
+
+  const sortTypes = React.useCallback((list: TableType[]) => {
+    const rank = (name: string) => {
+      const index = typeOrder.indexOf(name)
+      return index === -1 ? Number.MAX_SAFE_INTEGER : index
+    }
+    return list.slice().sort((a, b) => rank(a.name_en) - rank(b.name_en))
+  }, [typeOrder])
+
+  React.useEffect(() => {
+    if (!editing) {
+      setDraft(null)
+      return
+    }
+    let cancelled = false
+    void load().then((fresh) => {
+      if (cancelled) return
+      if (!fresh) {
+        toast({ title: t('Failed to load tables'), variant: 'error' })
+        edit.cancel()
+        return
+      }
+      const occupied = new Set(fresh.sessions.filter((s) => s.status === 'active').map((s) => s.tableId))
+      setDraft(createDraft(fresh.tables, sortTypes(fresh.types).map((type) => type.id), occupied))
+      setDraftLayout(layout)
+    })
+    return () => { cancelled = true }
+    // Only (re)build the draft when edit mode starts.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [editing])
+
+  const saveEdits = async (): Promise<boolean> => {
+    if (!draft) return true
+    if (arrangementChanged(draft)) {
+      const result = await apiSaveTableArrangement(arrangementRequest(draft))
+      if (!result.ok) {
+        if (result.status === 409) {
+          toast({
+            title: t('Tables changed while you were editing'),
+            description: result.error === 'table_occupied'
+              ? t('A session started on a table you changed. Your changes were not saved; please make them again.')
+              : t('Your changes were not saved; please make them again.'),
+            variant: 'error',
+          })
+          await load()
+          return true
+        }
+        toast({ title: t('Failed to save table changes'), description: result.error || t('Something went wrong'), variant: 'error' })
+        return false
+      }
+    }
+    const typesById = new Map(types.map((type) => [type.id, type]))
+    const names = draft.typeIds.map((id) => typesById.get(id)?.name_en).filter((name): name is string => Boolean(name))
+    const currentNames = sortTypes(types).map((type) => type.name_en)
+    if (names.join('\u0000') !== currentNames.join('\u0000')) {
+      const merged = [...names, ...types.map((type) => type.name_en).filter((name) => !names.includes(name))]
+      if (!(await saveSetting('table_type_order', JSON.stringify(merged)))) return false
+    }
+    if (draftLayout !== layout && !(await saveSetting('dashboard_layout', draftLayout))) return false
+    toast({ title: t('Table changes saved') })
+    await load()
+    return true
+  }
+  const saveRef = React.useRef(saveEdits)
+  saveRef.current = saveEdits
+  const { register: registerEdit } = edit
+  React.useEffect(() => registerEdit({ save: () => saveRef.current() }), [registerEdit])
+
+  const draftNumbers = React.useMemo(() => (draft ? computeNumbers(draft) : new Map<string, number>()), [draft])
+  const typesById = React.useMemo(() => new Map(types.map((type) => [type.id, type])), [types])
+  const editGroups = React.useMemo(() => (draft
+    ? draft.typeIds.flatMap((id) => {
+      const type = typesById.get(id)
+      return type ? [{ type, tables: draft.byType[id] || [] }] : []
+    })
+    : []), [draft, typesById])
+  const inEditMode = editing && draft !== null
+  const viewLayout = inEditMode ? draftLayout : layout
+  const viewGroups: { type: TableType; count: number; occupied: number }[] = inEditMode
+    ? editGroups.map(({ type, tables: list }) => ({ type, count: list.length, occupied: list.filter((tb) => tb.locked).length }))
+    : groups.map(({ type, tables: list }) => ({ type, count: list.length, occupied: list.filter((tb) => activeSessionFor(tb.id)).length }))
+
+  const handleTypeDragEnd = (event: DragEndEvent) => {
+    if (!inEditMode) return handleDragEnd(event)
+    const { active, over } = event
+    if (!over || active.id === over.id) return
+    const byName = new Map(types.map((type) => [type.name_en, type.id]))
+    const from = byName.get(String(active.id))
+    const to = byName.get(String(over.id))
+    if (from && to) setDraft((current) => current && moveType(current, from, to))
+  }
+
+  const renderTypeBody = (type: TableType, groupTables: TableRow[]) => {
+    if (inEditMode && draft) {
+      const list = draft.byType[type.id] || []
+      return (
+        <EditableTableGrid
+          type={type}
+          tables={list}
+          numbers={draftNumbers}
+          onMove={(fromKey, toKey) => setDraft((current) => current && moveTable(current, type.id, fromKey, toKey))}
+          onAdd={() => setDraft((current) => current && addTable(current, type.id))}
+          onRemove={(key) => setDraft((current) => current && removeTable(current, key))}
+          onRelease={(key, released) => setDraft((current) => current && setReleased(current, key, released))}
+        />
+      )
+    }
+    return (
+      <>
+        <TableTypeWaitlist
+          type={type}
+          entries={waitlistEntries.filter((entry) => entry.tableTypeId === type.id)}
+          availableTables={groupTables.filter((table) => table.status === 'available' && !activeSessionFor(table.id))}
+          now={now}
+          onSeat={(entry, table) => setDialog({ kind: 'start', table, waitlistEntry: entry })}
+          onRemove={(entry) => void removeWaitlistEntry(entry)}
+        />
+        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">{groupTables.map((tb) => renderTile(tb, type))}</div>
+      </>
+    )
+  }
+  const tablesOf = (typeId: string) => groups.find((group) => group.type.id === typeId)?.tables || []
+
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-2">
@@ -286,6 +421,30 @@ export function DashboardPage() {
           </p>
         </div>
       </div>
+
+      {editing && (
+        <Card className="border-primary/40 bg-primary/[0.05]">
+          <CardContent className="flex flex-wrap items-center gap-3 p-4">
+            <div className="min-w-0 flex-1">
+              <h2 className="flex items-center gap-2 text-sm font-bold"><Pencil className="h-4 w-4" /> {t('Edit mode')}</h2>
+              <p className="text-xs text-muted-foreground">
+                {t('Add, remove or drag tables to reorder them; numbers update automatically. Occupied tables keep their number. Press Done to save.')}
+              </p>
+            </div>
+            <div className="inline-flex rounded-md border bg-background p-0.5" role="group" aria-label={t('Dashboard layout')}>
+              <Button size="sm" variant={draftLayout === 'sections' ? 'secondary' : 'ghost'} aria-pressed={draftLayout === 'sections'} onClick={() => setDraftLayout('sections')} disabled={!inEditMode}>
+                <Rows3 /> {t('Single list')}
+              </Button>
+              <Button size="sm" variant={draftLayout === 'tabs' ? 'secondary' : 'ghost'} aria-pressed={draftLayout === 'tabs'} onClick={() => setDraftLayout('tabs')} disabled={!inEditMode}>
+                <PanelTop /> {t('Tabs')}
+              </Button>
+            </div>
+            <Button size="sm" variant="outline" onClick={edit.cancel} disabled={edit.saving}>
+              <X /> {t('Cancel')}
+            </Button>
+          </CardContent>
+        </Card>
+      )}
 
       {orders.length > 0 && (
         <PendingOrdersPanel
@@ -307,33 +466,25 @@ export function DashboardPage() {
             {t('No tables configured yet. Add table types and tables under Admin → Table Types & Inventory.')}
           </CardContent>
         </Card>
-      ) : layout === 'tabs' ? (
-        <DndContext sensors={sensors} collisionDetection={closestCenter} modifiers={[restrictToHorizontalAxis]} onDragEnd={handleDragEnd}>
-          <SortableContext items={groups.map((g) => g.type.name_en)} strategy={horizontalListSortingStrategy}>
+      ) : viewLayout === 'tabs' ? (
+        <DndContext sensors={sensors} collisionDetection={closestCenter} modifiers={[restrictToHorizontalAxis]} onDragEnd={handleTypeDragEnd}>
+          <SortableContext items={viewGroups.map((g) => g.type.name_en)} strategy={horizontalListSortingStrategy}>
             <Tabs value={activeTab} onValueChange={setActiveTab}>
               <TabsList className="group-data-[orientation=horizontal]/tabs:h-auto h-auto w-full justify-start gap-1 overflow-x-auto overflow-y-hidden rounded-lg bg-muted/40 p-1">
-                {groups.map(({ type, tables: groupTables }) => (
+                {viewGroups.map(({ type, count, occupied }) => (
                   <SortableTabTrigger
                     key={type.id}
                     id={type.name_en}
                     name={type.name_en}
                     icon={type.icon}
-                    count={groupTables.length}
-                    occupied={groupTables.filter((tb) => activeSessionFor(tb.id)).length}
+                    count={count}
+                    occupied={occupied}
                   />
                 ))}
               </TabsList>
-              {groups.map(({ type, tables: groupTables }) => (
+              {viewGroups.map(({ type }) => (
                 <TabsContent key={type.id} value={type.name_en} className="mt-3 space-y-3">
-                  <TableTypeWaitlist
-                    type={type}
-                    entries={waitlistEntries.filter((entry) => entry.tableTypeId === type.id)}
-                    availableTables={groupTables.filter((table) => table.status === 'available' && !activeSessionFor(table.id))}
-                    now={now}
-                    onSeat={(entry, table) => setDialog({ kind: 'start', table, waitlistEntry: entry })}
-                    onRemove={(entry) => void removeWaitlistEntry(entry)}
-                  />
-                  <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">{groupTables.map((tb) => renderTile(tb, type))}</div>
+                  {renderTypeBody(type, tablesOf(type.id))}
                 </TabsContent>
               ))}
             </Tabs>
@@ -342,7 +493,7 @@ export function DashboardPage() {
       ) : (
         <>
           <div className="-mx-1 flex items-center gap-1.5 overflow-x-auto px-1 pb-1" role="navigation" aria-label="Table types">
-            {groups.map(({ type, tables: groupTables }) => (
+            {viewGroups.map(({ type, count }) => (
               <button
                 key={type.id}
                 type="button"
@@ -355,13 +506,13 @@ export function DashboardPage() {
               >
                 <TableTypeIcon icon={type.icon} className="h-4 w-4" />
                 {type.name_en}
-                <span className="text-muted-foreground">{groupTables.length}</span>
+                <span className="text-muted-foreground">{count}</span>
               </button>
             ))}
           </div>
-          <DndContext sensors={sensors} collisionDetection={closestCenter} modifiers={[restrictToVerticalAxis]} onDragEnd={handleDragEnd}>
-            <SortableContext items={groups.map((g) => g.type.name_en)} strategy={verticalListSortingStrategy}>
-              {groups.map(({ type, tables: groupTables }) => {
+          <DndContext sensors={sensors} collisionDetection={closestCenter} modifiers={[restrictToVerticalAxis]} onDragEnd={handleTypeDragEnd}>
+            <SortableContext items={viewGroups.map((g) => g.type.name_en)} strategy={verticalListSortingStrategy}>
+              {viewGroups.map(({ type, count }) => {
                 const collapsed = collapsedTypes.includes(type.name_en)
                 return (
                   <SortableTypeSection key={type.id} id={type.name_en} name={type.name_en}>
@@ -377,7 +528,7 @@ export function DashboardPage() {
                             {type.name_en}
                           </span>
                           <span className="text-sm text-muted-foreground">
-                            {groupTables.length} {groupTables.length === 1 ? t('table') : t('tables')}
+                            {count} {count === 1 ? t('table') : t('tables')}
                           </span>
                           <Button
                             variant="ghost"
@@ -391,15 +542,7 @@ export function DashboardPage() {
                         </div>
                         <Collapsible open={!collapsed}>
                           <CollapsibleContent className="space-y-3">
-                            <TableTypeWaitlist
-                              type={type}
-                              entries={waitlistEntries.filter((entry) => entry.tableTypeId === type.id)}
-                              availableTables={groupTables.filter((table) => table.status === 'available' && !activeSessionFor(table.id))}
-                              now={now}
-                              onSeat={(entry, table) => setDialog({ kind: 'start', table, waitlistEntry: entry })}
-                              onRemove={(entry) => void removeWaitlistEntry(entry)}
-                            />
-                            <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">{groupTables.map((tb) => renderTile(tb, type))}</div>
+                            {renderTypeBody(type, tablesOf(type.id))}
                           </CollapsibleContent>
                         </Collapsible>
                       </>
@@ -576,6 +719,142 @@ function SortableTabTrigger({ id, name, icon, count, occupied }: { id: string; n
         <GripVertical className="h-3.5 w-3.5" />
       </button>
     </div>
+  )
+}
+
+function EditableTableGrid({ type, tables, numbers, onMove, onAdd, onRemove, onRelease }: {
+  type: TableType
+  tables: DraftTable[]
+  numbers: Map<string, number>
+  onMove: (fromKey: string, toKey: string) => void
+  onAdd: () => void
+  onRemove: (key: string) => void
+  onRelease: (key: string, released: boolean) => void
+}) {
+  const { t } = useI18n()
+  const sensors = useSensors(
+    useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
+    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
+  )
+  const onDragEnd = (event: DragEndEvent) => {
+    const { active, over } = event
+    if (over && active.id !== over.id) onMove(String(active.id), String(over.id))
+  }
+  return (
+    <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
+      <SortableContext items={tables.map((table) => table.key)} strategy={rectSortingStrategy}>
+        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+          {tables.map((table) => (
+            <EditableTableTile
+              key={table.key}
+              table={table}
+              type={type}
+              number={numbers.get(table.key) ?? 0}
+              onRemove={() => onRemove(table.key)}
+              onRelease={(released) => onRelease(table.key, released)}
+            />
+          ))}
+          <button
+            type="button"
+            onClick={onAdd}
+            aria-label={t('Add a {type} table', { type: type.name_en })}
+            title={t('Add a {type} table', { type: type.name_en })}
+            className="flex min-h-36 flex-col items-center justify-center gap-1 rounded-xl border-2 border-dashed border-muted-foreground/30 bg-muted/40 text-muted-foreground transition-colors hover:border-primary/50 hover:bg-muted hover:text-foreground"
+          >
+            <Plus className="h-8 w-8" />
+            <span className="text-xs font-semibold">{t('Add table')}</span>
+          </button>
+        </div>
+      </SortableContext>
+    </DndContext>
+  )
+}
+
+function EditableTableTile({ table, type, number, onRemove, onRelease }: {
+  table: DraftTable
+  type: TableType
+  number: number
+  onRemove: () => void
+  onRelease: (released: boolean) => void
+}) {
+  const { t } = useI18n()
+  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: table.key, disabled: table.locked })
+  const occupied = table.locked
+  const inMaintenance = table.status === 'maintenance' && !table.released
+  const backgroundStyle = tableBackgroundStyle(type.background, type.backgroundOpacity, occupied)
+  const renumbered = table.originalNumber != null && table.originalNumber !== number
+  // Keep clicks and key presses on the tile's buttons from starting a drag.
+  const stopDrag = { onPointerDown: (event: React.PointerEvent) => event.stopPropagation(), onKeyDown: (event: React.KeyboardEvent) => event.stopPropagation() }
+  const status = !table.id ? t('New') : occupied ? t('Occupied') : inMaintenance ? t('Maintenance') : t('Available')
+  const removeButton = (
+    <Button
+      type="button"
+      size="icon"
+      variant="outline"
+      className="absolute right-1.5 top-1.5 h-6 w-6 rounded-full bg-background/80 text-muted-foreground hover:text-destructive"
+      aria-label={t('Remove table #{number}', { number })}
+      title={t('Remove table')}
+      {...stopDrag}
+    >
+      <Minus className="h-3.5 w-3.5" />
+    </Button>
+  )
+  return (
+    <Card
+      ref={setNodeRef}
+      {...attributes}
+      {...listeners}
+      aria-roledescription={table.locked ? undefined : t('Draggable table')}
+      style={{ ...backgroundStyle, transform: CSS.Transform.toString(transform), transition, zIndex: isDragging ? 10 : undefined, opacity: isDragging ? 0.85 : undefined }}
+      className={cn(
+        'relative flex min-h-36 flex-col gap-2 border-l-4 p-4',
+        table.locked ? 'cursor-not-allowed' : 'cursor-grab touch-none active:cursor-grabbing',
+        inMaintenance
+          ? 'border-l-amber-500/70 bg-gradient-to-b from-amber-500/10 to-amber-600/[0.06]'
+          : occupied
+            ? 'border-l-red-500/70 bg-gradient-to-b from-red-500/10 to-red-600/[0.06]'
+            : 'border-l-emerald-500/70 bg-gradient-to-b from-emerald-500/10 to-emerald-600/[0.06]',
+        !table.id && 'border-dashed',
+        backgroundStyle && 'text-white',
+      )}
+    >
+      {table.locked ? (
+        <span className="absolute right-2 top-2 text-muted-foreground" title={t('Occupied tables cannot be moved or removed')}>
+          <Lock className="h-4 w-4" aria-label={t('Occupied tables cannot be moved or removed')} />
+        </span>
+      ) : table.id ? (
+        // React events from the dialog portal bubble to the tile: stop them before they reach the drag listeners.
+        <span {...stopDrag}>
+          <ConfirmDialog
+            trigger={removeButton}
+            title={t('Remove table #{number}?', { number })}
+            description={t('The table will be removed from the venue when you save your changes.')}
+            confirmLabel={t('Remove table')}
+            onConfirm={onRemove}
+          />
+        </span>
+      ) : (
+        React.cloneElement(removeButton, { onClick: onRemove })
+      )}
+      <div className="flex items-center gap-2 pr-7">
+        {!table.locked && <GripVertical className="h-4 w-4 shrink-0 opacity-60" aria-hidden="true" />}
+        <span className="text-lg font-extrabold">#{number}</span>
+        {renumbered && <span className="text-xs opacity-70">{t('was #{number}', { number: table.originalNumber! })}</span>}
+      </div>
+      <span className={cn('w-fit rounded-md bg-background/70 px-2 py-1 text-xs font-semibold', backgroundStyle && 'bg-black/70 text-white')}>{status}</span>
+      {table.status === 'maintenance' && (
+        <Button
+          type="button"
+          size="sm"
+          variant="outline"
+          className={cn('mt-auto w-full', backgroundStyle && 'text-foreground')}
+          onClick={() => onRelease(!table.released)}
+          {...stopDrag}
+        >
+          <Wrench /> {table.released ? t('Keep in maintenance') : t('Remove from maintenance')}
+        </Button>
+      )}
+    </Card>
   )
 }
 

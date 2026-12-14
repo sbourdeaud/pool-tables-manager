@@ -1191,6 +1191,103 @@
         }
       }
     },
+    "/api/tables/arrangement": {
+      "post": {
+        "tags": [
+          "Tables"
+        ],
+        "summary": "Apply a complete table arrangement atomically",
+        "description": "Removes, adds, releases from maintenance and renumbers tables in one transaction. Every current table must appear in `tables` or `removeIds`. Tables with an active session cannot be removed or renumbered.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "tables"
+                ],
+                "properties": {
+                  "tables": {
+                    "type": "array",
+                    "maxItems": 500,
+                    "items": {
+                      "type": "object",
+                      "required": [
+                        "number"
+                      ],
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "description": "Existing table id"
+                        },
+                        "tableTypeId": {
+                          "type": "string",
+                          "format": "uuid",
+                          "description": "Type of a new table (when id is absent)"
+                        },
+                        "number": {
+                          "type": "integer",
+                          "minimum": 1
+                        }
+                      }
+                    }
+                  },
+                  "removeIds": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "availableIds": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "description": "Maintenance tables to put back in service"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "All tables after the change"
+          },
+          "400": {
+            "description": "Invalid arrangement (invalid_arrangement, duplicate_number, unknown_table_type)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Stale view (stale_layout), occupied table (table_occupied) or number conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/tables/{id}": {
       "put": {
         "tags": [
