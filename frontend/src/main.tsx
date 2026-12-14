@@ -8,6 +8,7 @@ import { AuthProvider, useAuth } from '@/lib/auth'
 import { installClickSounds } from '@/lib/audio'
 import { I18nProvider } from '@/lib/i18n'
 import { AppHeader } from '@/components/app-header'
+import { DashboardEditProvider } from '@/lib/dashboard-edit'
 import { LoginPage } from '@/pages/login'
 import { DashboardPage } from '@/pages/dashboard'
 import { AdminHomePage } from '@/pages/admin-home'
@@ -39,6 +40,7 @@ function Gate({ children }: { children: React.ReactNode }) {
 function Shell() {
   React.useEffect(() => installClickSounds(), [])
   return (
+    <DashboardEditProvider>
     <div className="min-h-screen">
       <AppHeader />
       <main className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-6">
@@ -73,6 +75,7 @@ function Shell() {
         </Routes>
       </main>
     </div>
+    </DashboardEditProvider>
   )
 }
 

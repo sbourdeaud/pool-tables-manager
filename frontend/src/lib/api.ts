@@ -472,6 +472,17 @@ export function apiUpdateTableNumber(id: string, number: number) {
   return apiSend('/api/tables/' + id, 'PUT', { number })
 }
 
+export interface TableArrangement {
+  tables: ({ id: string; number: number } | { tableTypeId: string; number: number })[]
+  removeIds: string[]
+  availableIds: string[]
+}
+
+/** Atomically apply removals, additions, maintenance releases and numbering for every table. */
+export function apiSaveTableArrangement(arrangement: TableArrangement) {
+  return apiSend<TableRow[]>('/api/tables/arrangement', 'POST', arrangement)
+}
+
 export interface TableBackgroundImage {
   id: string
   contentType: string

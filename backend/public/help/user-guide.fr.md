@@ -38,7 +38,7 @@ Les tables sont regroupées par type (américain, pool anglais, snooker, carambo
 - **Tuiles rouges** = Sessions en cours
 - Chaque type de table peut afficher un **fond de tuile** (un drapeau, une table vue de dessus ou une image
   importée) sous la teinte verte/rouge — voir [Types de tables et inventaire](#table-types--inventory)
-- Les tables en maintenance sont masquées dans le tableau de bord (gérez-les dans Admin → Types de tables et inventaire)
+- Les tables en maintenance sont masquées dans le tableau de bord (affichez-les avec **Modifier**, ou gérez-les dans Admin → Types de tables et inventaire)
 
 Deux présentations sont disponibles (à choisir dans **Paramètres → Disposition du tableau de bord**) :
 
@@ -46,6 +46,19 @@ Deux présentations sont disponibles (à choisir dans **Paramètres → Disposit
 - **Onglets** — un type de table par onglet ; faites glisser la **poignée** à côté d’un onglet pour réorganiser les onglets.
 
 Dans les deux présentations, vous pouvez réorganiser les groupes de types de tables : en mode Sections, faites glisser la **poignée ⋮⋮** à gauche de l’en-tête d’un groupe. L’ordre est enregistré pour tous les appareils du personnel et est également utilisé sur le tableau de statut public.
+
+### Modifier les tables depuis le tableau de bord
+
+Appuyez sur **Modifier** dans la barre du haut pour modifier les tables sans quitter le tableau de bord :
+
+- Une tuile grise **+** après la dernière table de chaque type ajoute une table de ce type.
+- Le petit **−** dans le coin d’une tuile supprime la table, après confirmation.
+- Faites glisser les tuiles pour les réorganiser au sein de leur type, et faites glisser les groupes (ou onglets) pour réorganiser les types. Les numéros de table se mettent à jour au fur et à mesure : les tables sont numérotées 1, 2, 3… dans l’ordre du tableau de bord.
+- Les tables en maintenance apparaissent en orange ; **Sortir de maintenance** les remet en service.
+- Basculez entre les présentations **Liste unique** et **Onglets**.
+- Les tables ayant une session en cours affichent un cadenas : elles conservent leur numéro (les liens QR des clients l’utilisent) et ne peuvent être ni déplacées ni supprimées. Les autres tables sont numérotées autour d’elles.
+
+Appuyez sur **Terminé** (le même bouton) pour tout enregistrer d’un coup, ou sur **Annuler** pour abandonner les modifications. Si un autre appareil modifie les tables, ou si une session démarre sur une table que vous avez modifiée pendant l’édition, rien n’est enregistré et le tableau de bord se recharge pour que vous puissiez refaire vos modifications.
 
 ### Informations sur les tables
 

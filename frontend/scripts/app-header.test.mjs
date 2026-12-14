@@ -38,6 +38,7 @@ function createHarness(logout) {
     react,
     'react/jsx-runtime': { jsx, jsxs: jsx },
     '@/lib/api': { apiLogout: () => { calls.logout += 1; return logout() } },
+    '@/lib/dashboard-edit': { useDashboardEdit: () => ({ available: false, editing: false, saving: false, toggle() {} }) },
     '@/lib/theme': { getStoredTheme: () => 'light' },
     '@/components/settings/settings-context': { useSettings: () => ({ settings: {} }) },
     '@/components/toast': { useToast: () => ({ toast: (value) => calls.toasts.push(value) }) },

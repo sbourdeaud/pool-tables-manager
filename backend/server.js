@@ -1713,6 +1713,100 @@ app.post('/api/tables', requireAuth, async (req, res) => {
   }
 });
 
+// Apply a whole table arrangement atomically (dashboard edit mode): removals,
+// additions, maintenance releases and the final numbering of every table.
+// The client must list every current table either in `tables` (with its new
+// number) or in `removeIds`, so edits made from a stale view are rejected.
+// Tables with an active session cannot be removed or renumbered: customer
+// links embed the table number.
+const MAX_ARRANGEMENT_TABLES = 500;
+function parseTableArrangement(body) {
+  const { tables, removeIds = [], availableIds = [] } = body || {};
+  const isIdList = (value) => Array.isArray(value) && value.every((id) => typeof id === 'string' && id.length > 0 && id.length <= 64);
+  if (!Array.isArray(tables) || tables.length > MAX_ARRANGEMENT_TABLES || !isIdList(removeIds) || !isIdList(availableIds)) {
+    throw requestError(400, 'invalid_arrangement');
+  }
+  const numbers = new Set();
+  const keptIds = new Set();
+  const added = [];
+  for (const entry of tables) {
+    if (!entry || typeof entry !== 'object' || !Number.isInteger(entry.number) || entry.number < 1 || entry.number > 1000000) {
+      throw requestError(400, 'invalid_arrangement');
+    }
+    if (numbers.has(entry.number)) throw requestError(400, 'duplicate_number');
+    numbers.add(entry.number);
+    if (typeof entry.id === 'string' && entry.id) {
+      if (keptIds.has(entry.id)) throw requestError(400, 'invalid_arrangement');
+      keptIds.add(entry.id);
+    } else if (typeof entry.tableTypeId === 'string' && entry.tableTypeId) {
+      added.push({ tableTypeId: entry.tableTypeId, number: entry.number });
+    } else {
+      throw requestError(400, 'invalid_arrangement');
+    }
+  }
+  const removed = new Set(removeIds);
+  if (removed.size !== removeIds.length || removeIds.some((id) => keptIds.has(id))) throw requestError(400, 'invalid_arrangement');
+  if (availableIds.some((id) => !keptIds.has(id))) throw requestError(400, 'invalid_arrangement');
+  return { tables, keptIds, removed, added, available: new Set(availableIds) };
+}
+
+app.post('/api/tables/arrangement', requireAuth, async (req, res) => {
+  try {
+    const plan = parseTableArrangement(req.body);
+    await prisma.$transaction(async (tx) => {
+      const current = await tx.$queryRawUnsafe(`SELECT id, table_type_id, number, status FROM "PoolTable" ORDER BY id FOR UPDATE`);
+      const byId = new Map((current || []).map((row) => [String(row.id), row]));
+      const listed = new Set([...plan.keptIds, ...plan.removed]);
+      if (listed.size !== byId.size || [...listed].some((id) => !byId.has(id))) throw requestError(409, 'stale_layout');
+
+      if (plan.added.length) {
+        const typeIds = [...new Set(plan.added.map((entry) => entry.tableTypeId))];
+        const types = (await tx.tableType.findMany({ where: { id: { in: typeIds } }, select: { id: true } })) || [];
+        if (types.length !== typeIds.length) throw requestError(400, 'unknown_table_type');
+      }
+
+      const activeSessions = (await tx.session.findMany({ where: { status: 'active', tableId: { in: [...byId.keys()] } }, select: { tableId: true } })) || [];
+      const occupied = new Set(activeSessions.map((session) => String(session.tableId)));
+      for (const id of plan.removed) {
+        if (occupied.has(id)) throw requestError(409, 'table_occupied', { tableId: id });
+      }
+      const changed = plan.tables.filter((entry) => entry.id && Number(byId.get(entry.id).number) !== entry.number);
+      for (const entry of changed) {
+        if (occupied.has(entry.id)) throw requestError(409, 'table_occupied', { tableId: entry.id });
+      }
+
+      if (plan.removed.size) {
+        await tx.$executeRawUnsafe(`DELETE FROM "PoolTable" WHERE id::text = ANY($1::text[])`, [...plan.removed]);
+      }
+      // Two passes keep the unique number constraint satisfied while numbers swap.
+      for (let i = 0; i < changed.length; i++) {
+        await tx.$executeRawUnsafe(`UPDATE "PoolTable" SET number = $1 WHERE id::text = $2`, -(i + 1), changed[i].id);
+      }
+      for (const entry of changed) {
+        await tx.$executeRawUnsafe(`UPDATE "PoolTable" SET number = $1 WHERE id::text = $2`, entry.number, entry.id);
+      }
+      for (const id of plan.available) {
+        if (byId.get(id).status !== 'maintenance') continue;
+        const status = occupied.has(id) ? 'occupied' : 'available';
+        await tx.$executeRawUnsafe(`UPDATE "PoolTable" SET status = $1, used_since_maintenance_seconds = 0 WHERE id::text = $2`, status, id);
+      }
+      for (const entry of plan.added) {
+        await tx.$executeRawUnsafe(
+          `INSERT INTO "PoolTable" (id, table_type_id, number, status, created_at) VALUES ($1::uuid, $2::uuid, $3, 'available', now())`,
+          crypto.randomUUID(), entry.tableTypeId, entry.number
+        );
+      }
+    });
+    const rows = await prisma.$queryRawUnsafe(`SELECT id, table_type_id, number, status, total_used_seconds, used_since_maintenance_seconds, created_at FROM "PoolTable" ORDER BY created_at ASC`);
+    res.json((rows || []).map(r => ({ id: r.id, tableTypeId: r.table_type_id, number: r.number, status: r.status, totalUsedSeconds: r.total_used_seconds || 0, usedSinceMaintenanceSeconds: r.used_since_maintenance_seconds || 0, createdAt: r.created_at })));
+  } catch (e) {
+    if (e.status) return res.status(e.status).json({ error: e.message, ...e.details });
+    if (e && (e.code === 'P2002' || (e.meta && e.meta.code === '23505'))) return res.status(409).json({ error: 'number_in_use' });
+    console.error('[POST /api/tables/arrangement] Error:', e);
+    res.status(500).json({ error: 'db_error' });
+  }
+});
+
 // Update table (number or status)
 app.put('/api/tables/:id', requireAuth, async (req, res) => {
   try {
