@@ -10,6 +10,7 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from '@/components/ui/alert-dialog'
+import { useI18n } from '@/lib/i18n'
 
 interface ConfirmDialogProps {
   trigger: React.ReactNode
@@ -21,6 +22,7 @@ interface ConfirmDialogProps {
 }
 
 export function ConfirmDialog({ trigger, title, description, confirmLabel, variant = 'destructive', onConfirm }: ConfirmDialogProps) {
+  const { t } = useI18n()
   const [open, setOpen] = React.useState(false)
 
   return (
@@ -32,7 +34,7 @@ export function ConfirmDialog({ trigger, title, description, confirmLabel, varia
           <AlertDialogDescription>{description}</AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
-          <AlertDialogCancel>Cancel</AlertDialogCancel>
+          <AlertDialogCancel>{t('Cancel')}</AlertDialogCancel>
           <AlertDialogAction
             variant={variant}
             onClick={(e) => {

@@ -1028,9 +1028,17 @@ function TableTile(props: TableTileProps) {
             <Button size="sm" variant="outline" className={cn('flex-1', backgroundStyle && 'text-foreground')} onClick={() => void props.onMaintenance()}>
               <Wrench /> {t('Maintenance')}
             </Button>
-            <Button size="sm" variant="outline" className="flex-1 text-destructive" onClick={() => void props.onDelete()}>
-              <Trash2 /> {t('Delete')}
-            </Button>
+            <ConfirmDialog
+              trigger={
+                <Button size="sm" variant="outline" className="flex-1 text-destructive">
+                  <Trash2 /> {t('Delete')}
+                </Button>
+              }
+              title={t('Remove table #{number}?', { number: table.number })}
+              description={t('The table will be removed from the venue.')}
+              confirmLabel={t('Remove table')}
+              onConfirm={() => void props.onDelete()}
+            />
           </div>
         </>
       )}
