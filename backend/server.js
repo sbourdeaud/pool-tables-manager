@@ -470,7 +470,7 @@ app.get('/api/i18n/:locale', (req, res) => {
 // Settings that are safe to expose without an admin session (used by the public
 // player/status pages and the login screen). Everything else — OIDC/SMTP secrets,
 // the local admin hash, fiscal identity — requires authentication.
-const PUBLIC_SETTING_KEYS = ['app_name', 'currency', 'public_base_url', 'subscriber_discount', 'dashboard_layout', 'table_type_order', 'venue_opening_hours', 'venue_motd', 'venue_address', 'venue_phone'];
+const PUBLIC_SETTING_KEYS = ['app_name', 'currency', 'public_base_url', 'subscriber_discount', 'dashboard_layout', 'table_type_order', 'table_animations', 'venue_opening_hours', 'venue_motd', 'venue_address', 'venue_phone'];
 
 app.get('/api/settings', async (req, res) => {
   try {
@@ -1479,7 +1479,7 @@ function normalizeTableTypeIcon(icon, fallbackName) {
   return tableTypeIconForName(fallbackName);
 }
 
-const TABLE_BACKGROUND_PRESETS = new Set(['preset-1', 'preset-2', 'preset-3', 'preset-4', 'preset-5', 'preset-6', 'preset-7', 'preset-8']);
+const TABLE_BACKGROUND_PRESETS = new Set(['preset-1', 'preset-2', 'preset-3', 'preset-4', 'preset-5', 'preset-6', 'preset-7', 'preset-8', 'preset-9']);
 const TABLE_BACKGROUND_CONTENT_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp']);
 const TABLE_BACKGROUND_MAX_BYTES = 5 * 1024 * 1024;
 const TABLE_BACKGROUND_MAX_PIXELS = 16 * 1024 * 1024;
