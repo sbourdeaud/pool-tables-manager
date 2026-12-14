@@ -13,9 +13,9 @@ player's phone, payments, reports and French VAT compliance, all self-hosted.
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 [![11 languages](https://img.shields.io/badge/languages-11-8b5cf6)](#features)
 
-<a href="docs/media/demo.mp4"><img src="docs/media/demo-preview.gif" alt="Pool Tables Manager in action: the live dashboard with animated tables, ordering drinks from a phone, and rearranging tables in edit mode" width="880"></a>
+<a href="https://cdn.jsdelivr.net/gh/sbourdeaud/pool-tables-manager@v1.11.2/docs/media/demo.mp4"><img src="docs/media/demo-preview.gif" alt="Pool Tables Manager in action: the live dashboard with animated tables, ordering drinks from a phone, and rearranging tables in edit mode" width="880"></a>
 
-**[▶ Watch the full 1-minute demo](docs/media/demo.mp4)**
+**[▶ Watch the full 1-minute demo](https://cdn.jsdelivr.net/gh/sbourdeaud/pool-tables-manager@v1.11.2/docs/media/demo.mp4)**
 
 [Quick start](#quick-start) · [Features](#features) · [Screenshots](#screenshots) · [Documentation](#documentation)
 
