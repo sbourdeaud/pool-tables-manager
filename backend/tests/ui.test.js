@@ -9,7 +9,8 @@ const app = require('../server');
 
 function swaggerConfig(fetch = jest.fn()) {
   const html = fs.readFileSync(path.join(__dirname, '../public/api-docs.html'), 'utf8');
-  const script = html.match(/<script>([\s\S]*?)<\/script>/i)[1];
+  // The page also has a small theme script in <head>; test the inline script that configures Swagger UI.
+  const script = [...html.matchAll(/<script>([\s\S]*?)<\/script>/gi)].map((m) => m[1]).find((code) => code.includes('SwaggerUIBundle('));
   const window = { location: new URL('https://pool.example/api-docs') };
   vm.runInNewContext(script, { window, URL, fetch, SwaggerUIBundle: config => config });
   return window.ui;
