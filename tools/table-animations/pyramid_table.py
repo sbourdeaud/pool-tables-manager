@@ -10,6 +10,7 @@ and the three spots. Standard library + ffmpeg only.
 import math
 import os
 import random
+import shutil
 import subprocess
 import sys
 
@@ -22,7 +23,9 @@ WOOD = (70, 40, 25)
 BRASS = (150, 118, 64)
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-OUT = os.path.join(HERE, '..', '..', 'backend', 'public', 'table-backgrounds', 'table-pyramid.png')
+# Written to frontend/public (the source Vite copies on build) and mirrored into backend/public.
+OUT = os.path.join(HERE, '..', '..', 'frontend', 'public', 'table-backgrounds', 'table-pyramid.png')
+BUILD_COPY = os.path.join(HERE, '..', '..', 'backend', 'public', 'table-backgrounds', 'table-pyramid.png')
 
 rng = random.Random(7)
 GRID = 64
@@ -202,6 +205,8 @@ def main():
             data[o + 3] = corner_alpha(x, y)
     subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'rawvideo', '-pix_fmt', 'rgba', '-s', f'{W}x{H}', '-i', '-',
                     '-frames:v', '1', '-pix_fmt', 'rgba', out], input=bytes(data), check=True)
+    if os.path.abspath(out) == os.path.abspath(OUT):
+        shutil.copyfile(out, BUILD_COPY)
     print(f'wrote {out} ({os.path.getsize(out) // 1024} KiB)')
 
 
