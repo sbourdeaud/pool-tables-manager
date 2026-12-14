@@ -51,6 +51,12 @@ export function GeneralSection({ className }: { className?: string }) {
           </SelectContent>
         </Select>
       </Field>
+      <SwitchRow
+        label={t('Animated tables')}
+        description={t('Occupied tables that use a built-in top-down table background show a short looping game animation, on the dashboard and the public status board. Devices set to reduce motion keep the still image.')}
+        checked={settings.table_animations === 'true'}
+        onCheckedChange={(checked) => void save('table_animations', String(checked))}
+      />
       <Separator />
       <SwitchRow
         label={t('Audio Cues')}

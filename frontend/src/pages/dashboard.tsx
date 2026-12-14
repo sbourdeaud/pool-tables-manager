@@ -1,6 +1,6 @@
 import * as React from 'react'
 import { Link } from 'react-router-dom'
-import { User, Plus, Minus, ArrowLeftRight, Beer, Play, Wrench, Trash2, Bell, Check, X, CheckCircle2, GripVertical, ChevronDown, Search, UserPlus, Lock, Rows3, PanelTop, Pencil } from 'lucide-react'
+import { User, Plus, Minus, ArrowLeftRight, Beer, Play, Wrench, Trash2, Bell, Check, X, CheckCircle2, GripVertical, ChevronDown, Search, UserPlus, Lock, Rows3, PanelTop, Pencil, Clapperboard } from 'lucide-react'
 import { DndContext, closestCenter, KeyboardSensor, PointerSensor, useSensor, useSensors, type DragEndEvent } from '@dnd-kit/core'
 import { SortableContext, horizontalListSortingStrategy, rectSortingStrategy, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
@@ -59,6 +59,7 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, 
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { cn, tableBackgroundStyle } from '@/lib/utils'
+import { showsTableAnimation, TableBackgroundVideo, usePrefersReducedMotion } from '@/components/table-background-video'
 
 const PALETTE = ['#2563eb', '#059669', '#d97706', '#7c3aed', '#e11d48', '#06b6d4']
 
@@ -89,6 +90,9 @@ export function DashboardPage() {
   const { toast } = useToast()
   const { t } = useI18n()
   const currency = settings.currency || localStorage.getItem('currency') || '$'
+  const reducedMotion = usePrefersReducedMotion()
+  const animationsSetting = settings.table_animations === 'true'
+  const animations = animationsSetting && !reducedMotion
   const [types, setTypes] = React.useState<TableType[]>([])
   const [tables, setTables] = React.useState<TableRow[]>([])
   const [sessions, setSessions] = React.useState<SessionRow[]>([])
@@ -185,6 +189,7 @@ export function DashboardPage() {
         totalCents={session ? totals[session.id] : undefined}
         now={now}
         currency={currency}
+        animations={animations}
         onStart={() => setDialog({ kind: 'start', table: tb })}
         onAddDrink={(s) => setDialog({ kind: 'drink', session: s })}
         onTransfer={(s) => setDialog({ kind: 'transfer', session: s })}
@@ -288,6 +293,7 @@ export function DashboardPage() {
   const editing = edit.editing
   const [draft, setDraft] = React.useState<TableDraft | null>(null)
   const [draftLayout, setDraftLayout] = React.useState<'tabs' | 'sections'>(layout)
+  const [draftAnimations, setDraftAnimations] = React.useState(animationsSetting)
 
   const sortTypes = React.useCallback((list: TableType[]) => {
     const rank = (name: string) => {
@@ -313,6 +319,7 @@ export function DashboardPage() {
       const occupied = new Set(fresh.sessions.filter((s) => s.status === 'active').map((s) => s.tableId))
       setDraft(createDraft(fresh.tables, sortTypes(fresh.types).map((type) => type.id), occupied))
       setDraftLayout(layout)
+      setDraftAnimations(animationsSetting)
     })
     return () => { cancelled = true }
     // Only (re)build the draft when edit mode starts.
@@ -347,6 +354,7 @@ export function DashboardPage() {
       if (!(await saveSetting('table_type_order', JSON.stringify(merged)))) return false
     }
     if (draftLayout !== layout && !(await saveSetting('dashboard_layout', draftLayout))) return false
+    if (draftAnimations !== animationsSetting && !(await saveSetting('table_animations', String(draftAnimations)))) return false
     toast({ title: t('Table changes saved') })
     await load()
     return true
@@ -388,6 +396,7 @@ export function DashboardPage() {
           type={type}
           tables={list}
           numbers={draftNumbers}
+          animations={draftAnimations && !reducedMotion}
           onMove={(fromKey, toKey) => setDraft((current) => current && moveTable(current, type.id, fromKey, toKey))}
           onAdd={() => setDraft((current) => current && addTable(current, type.id))}
           onRemove={(key) => setDraft((current) => current && removeTable(current, key))}
@@ -439,6 +448,16 @@ export function DashboardPage() {
                 <PanelTop /> {t('Tabs')}
               </Button>
             </div>
+            <Button
+              size="sm"
+              variant={draftAnimations ? 'secondary' : 'outline'}
+              aria-pressed={draftAnimations}
+              title={t('Occupied tables that use a built-in top-down table background show a short looping game animation, on the dashboard and the public status board. Devices set to reduce motion keep the still image.')}
+              onClick={() => setDraftAnimations((on) => !on)}
+              disabled={!inEditMode}
+            >
+              <Clapperboard /> {draftAnimations ? t('Animations on') : t('Animations off')}
+            </Button>
             <Button size="sm" variant="outline" onClick={edit.cancel} disabled={edit.saving}>
               <X /> {t('Cancel')}
             </Button>
@@ -722,10 +741,11 @@ function SortableTabTrigger({ id, name, icon, count, occupied }: { id: string; n
   )
 }
 
-function EditableTableGrid({ type, tables, numbers, onMove, onAdd, onRemove, onRelease }: {
+function EditableTableGrid({ type, tables, numbers, animations, onMove, onAdd, onRemove, onRelease }: {
   type: TableType
   tables: DraftTable[]
   numbers: Map<string, number>
+  animations: boolean
   onMove: (fromKey: string, toKey: string) => void
   onAdd: () => void
   onRemove: (key: string) => void
@@ -747,6 +767,7 @@ function EditableTableGrid({ type, tables, numbers, onMove, onAdd, onRemove, onR
           {tables.map((table) => (
             <EditableTableTile
               key={table.key}
+              animations={animations}
               table={table}
               type={type}
               number={numbers.get(table.key) ?? 0}
@@ -770,7 +791,8 @@ function EditableTableGrid({ type, tables, numbers, onMove, onAdd, onRemove, onR
   )
 }
 
-function EditableTableTile({ table, type, number, onRemove, onRelease }: {
+function EditableTableTile({ table, type, number, animations, onRemove, onRelease }: {
+  animations: boolean
   table: DraftTable
   type: TableType
   number: number
@@ -781,7 +803,9 @@ function EditableTableTile({ table, type, number, onRemove, onRelease }: {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: table.key, disabled: table.locked })
   const occupied = table.locked
   const inMaintenance = table.status === 'maintenance' && !table.released
-  const backgroundStyle = tableBackgroundStyle(type.background, type.backgroundOpacity, occupied)
+  // Occupied (locked) tiles preview the table animation setting being edited.
+  const animated = showsTableAnimation(animations, type.background, occupied && !inMaintenance)
+  const backgroundStyle = tableBackgroundStyle(type.background, type.backgroundOpacity, occupied, animated)
   const renumbered = table.originalNumber != null && table.originalNumber !== number
   // Keep clicks and key presses on the tile's buttons from starting a drag.
   const stopDrag = { onPointerDown: (event: React.PointerEvent) => event.stopPropagation(), onKeyDown: (event: React.KeyboardEvent) => event.stopPropagation() }
@@ -816,8 +840,10 @@ function EditableTableTile({ table, type, number, onRemove, onRelease }: {
             : 'border-l-emerald-500/70 bg-gradient-to-b from-emerald-500/10 to-emerald-600/[0.06]',
         !table.id && 'border-dashed',
         backgroundStyle && 'text-white',
+        animated && 'isolate',
       )}
     >
+      {animated && <TableBackgroundVideo background={type.background} opacity={type.backgroundOpacity} occupied />}
       {table.locked ? (
         <span className="absolute right-2 top-2 text-muted-foreground" title={t('Occupied tables cannot be moved or removed')}>
           <Lock className="h-4 w-4" aria-label={t('Occupied tables cannot be moved or removed')} />
@@ -906,6 +932,7 @@ interface TableTileProps {
   totalCents?: number
   now: number
   currency: string
+  animations: boolean
   onStart: () => void
   onAddDrink: (session: SessionRow) => void
   onTransfer: (session: SessionRow) => void
@@ -929,7 +956,8 @@ function TableTile(props: TableTileProps) {
     type.maxUsedHours != null && type.maxUsedHours > 0 && ((table.usedSinceMaintenanceSeconds || 0) + (start ? (now - new Date(start).getTime()) / 1000 : 0)) >= type.maxUsedHours * 3600
 
   const qrSvg = occupied ? buildQrSvg(tableSessionUrl(table.number, session!.pin), 4, 2) : ''
-  const backgroundStyle = tableBackgroundStyle(type.background, type.backgroundOpacity, occupied)
+  const animated = showsTableAnimation(props.animations, type.background, occupied)
+  const backgroundStyle = tableBackgroundStyle(type.background, type.backgroundOpacity, occupied, animated)
 
   return (
     <Card
@@ -939,9 +967,11 @@ function TableTile(props: TableTileProps) {
           ? 'border-l-red-500/70 bg-gradient-to-b from-red-500/10 to-red-600/[0.06]'
           : 'border-l-emerald-500/70 bg-gradient-to-b from-emerald-500/10 to-emerald-600/[0.06]',
         backgroundStyle && 'text-white [&_button]:[text-shadow:none]',
+        animated && 'relative isolate',
       )}
       style={backgroundStyle}
     >
+      {animated && <TableBackgroundVideo background={type.background} opacity={type.backgroundOpacity} occupied={occupied} />}
       <div className="flex items-center justify-between">
         <div className="text-lg font-extrabold">
           #{table.number}

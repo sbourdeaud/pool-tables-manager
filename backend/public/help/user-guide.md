@@ -80,7 +80,8 @@ Press **Edit** in the top bar to change the tables without leaving the dashboard
 - Drag tiles to reorder them within their type, and drag the type groups (or tabs) to reorder the types.
   Table numbers update as you go: tables are numbered 1, 2, 3… in dashboard order.
 - Tables in maintenance are shown in amber; **Remove from maintenance** puts them back in service.
-- Switch between the **Single list** and **Tabs** layouts.
+- Switch between the **Single list** and **Tabs** layouts, and turn **Animations** on or off (occupied tables
+  preview it while you edit).
 - Tables with an active session show a lock: they keep their number (customers' QR links use it) and
   cannot be moved or removed. The other tables are numbered around them.
 
@@ -350,10 +351,11 @@ Access via menu (☰) → **Admin Panel**
   yellow/half red ball (English Pool), a pink ball (Snooker), a yellow ball (Carom) or a white ball (Pyramid)
 - Choose a **table background** for the type's dashboard and status-board tiles: a flag (United States,
   United Kingdom, European Union, France), a top-down table (American 9 ft, English pool bar table,
-  snooker, French carom) or an uploaded JPEG/PNG/WebP image (up to 5 MB). Flags and photos fill the tile;
+  snooker, French carom, Russian pyramid) or an uploaded JPEG/PNG/WebP image (up to 5 MB). Flags and photos fill the tile;
   table images keep their proportions, pinned to the top of the tile, and taller (occupied) tiles show the
   plain status colour below. The **gradient transparency** slider controls how much of the picture shows
-  through the green/red tint
+  through the green/red tint. With **Settings → Animated tables** on, occupied tables that use a top-down
+  table background play a short looping game on that table instead of the still picture
 - Set hourly rates in your currency
 - Set the **VAT rate** applied to that table type's time charges (20%, 10%, or 0% — see [VAT (TVA) Reporting](#vat-tva-reporting--france))
 - Edit or delete existing types
@@ -428,6 +430,9 @@ Access via menu (☰) → **Settings**
 - **Application Name:** Header display name (e.g., "Joe's Pool Hall")
 - **Public Base URL:** Hostname/IP or FQDN used when generating table QR codes (see [QR Codes](#qr-codes)); leave blank to use the address you're currently browsing from
 - **Dashboard layout:** Sections (collapsible groups + icon navigator) or Tabs (one type per tab)
+- **Animated tables:** occupied tables whose type uses a top-down table background show a calm, looping
+  5-second game on that table (nine-ball, English pool, snooker, three-cushion carom or Russian pyramid) on the
+  dashboard and the public status board. Off by default; devices set to reduce motion keep the still picture
 - **Language:** English, Français, Deutsch, Español, Italiano, Nederlands, العربية, Português, 中文, 日本語 or 한국어 — changes the interface on this device (also selectable from the header, the player table page and the public status board)
 - **Currency:** 112 currencies covering countries where the supported languages are spoken, including USD, EUR, GBP, CAD, AUD, NZD, CHF, MXN, BRL, CNY, JPY, KRW, INR, ZAR, AED and many more
 - **Subscriber Discount:** Percentage discount (0-100%)

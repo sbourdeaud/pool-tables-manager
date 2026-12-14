@@ -37,6 +37,14 @@ describe('Settings endpoints', () => {
     expect(res.body.venue_phone).toBe('+32 2 123 45 67');
   });
 
+  test('GET /api/settings exposes the table animation toggle to the public status board', async () => {
+    prisma.state.mockSettings['table_animations'] = 'true';
+
+    const res = await agent.get('/api/settings');
+    expect(res.status).toBe(200);
+    expect(res.body.table_animations).toBe('true');
+  });
+
   test('GET /api/settings never exposes secrets to unauthenticated callers', async () => {
     prisma.state.mockSettings['currency'] = '€';
     prisma.state.mockSettings['app_name'] = 'Hall';

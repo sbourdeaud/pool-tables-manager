@@ -55,7 +55,8 @@ Appuyez sur **Modifier** dans la barre du haut pour modifier les tables sans qui
 - Le petit **−** dans le coin d’une tuile supprime la table, après confirmation.
 - Faites glisser les tuiles pour les réorganiser au sein de leur type, et faites glisser les groupes (ou onglets) pour réorganiser les types. Les numéros de table se mettent à jour au fur et à mesure : les tables sont numérotées 1, 2, 3… dans l’ordre du tableau de bord.
 - Les tables en maintenance apparaissent en orange ; **Sortir de maintenance** les remet en service.
-- Basculez entre les présentations **Liste unique** et **Onglets**.
+- Basculez entre les présentations **Liste unique** et **Onglets**, et activez ou désactivez les **animations**
+  (les tables occupées les prévisualisent pendant l’édition).
 - Les tables ayant une session en cours affichent un cadenas : elles conservent leur numéro (les liens QR des clients l’utilisent) et ne peuvent être ni déplacées ni supprimées. Les autres tables sont numérotées autour d’elles.
 
 Appuyez sur **Terminé** (le même bouton) pour tout enregistrer d’un coup, ou sur **Annuler** pour abandonner les modifications. Si un autre appareil modifie les tables, ou si une session démarre sur une table que vous avez modifiée pendant l’édition, rien n’est enregistré et le tableau de bord se recharge pour que vous puissiez refaire vos modifications.
@@ -306,10 +307,12 @@ Accès via le menu (☰) → **Panneau d’administration**
   (carambole) ou une bille blanche (pyramide)
 - Choisir un **fond de table** pour les tuiles du type dans le tableau de bord et le tableau de statut : un
   drapeau (États-Unis, Royaume-Uni, Union européenne, France), une table vue de dessus (américaine 9 pieds,
-  table de bar de pool anglais, snooker, carambole française) ou une image JPEG/PNG/WebP importée (jusqu’à
+  table de bar de pool anglais, snooker, carambole française, pyramide russe) ou une image JPEG/PNG/WebP importée (jusqu’à
   5 Mo). Les drapeaux et les photos remplissent la tuile ; les images de table conservent leurs proportions,
   alignées en haut de la tuile, et les tuiles plus hautes (occupées) affichent la couleur de statut unie en
-  dessous. Le curseur de **transparence du dégradé** règle la part de l’image visible à travers la teinte
+  dessous. Le curseur de **transparence du dégradé** règle la part de l’image visible à travers la teinte.
+  Avec **Paramètres → Tables animées** activé, les tables occupées utilisant une table vue de dessus affichent
+  une courte partie en boucle sur cette table au lieu de l’image fixe
   verte/rouge
 - Définir les tarifs horaires dans votre devise
 - Définir le **taux de TVA** appliqué aux frais de temps de jeu de ce type de table (20 %, 10 % ou 0 % — voir [Rapports TVA](#vat-tva-reporting--france))
@@ -368,6 +371,10 @@ Accès via le menu (☰) → **Paramètres**
 - **Nom de l’application :** nom affiché dans l’en-tête (par ex. « Joe’s Pool Hall »)
 - **URL publique de base :** nom d’hôte/adresse IP ou FQDN utilisé pour générer les codes QR des tables (voir [Codes QR](#qr-codes)) ; laissez le champ vide pour utiliser l’adresse depuis laquelle vous naviguez actuellement
 - **Disposition du tableau de bord :** Sections (groupes repliables + navigateur par icônes) ou Onglets (un type par onglet)
+- **Tables animées :** les tables occupées dont le type utilise une table vue de dessus affichent une courte partie
+  de 5 secondes en boucle, sobre (neuf-bille, pool anglais, snooker, carambole trois bandes ou pyramide russe),
+  dans le tableau de bord et sur le tableau de statut public. Désactivé par défaut ; les appareils réglés pour
+  réduire les animations gardent l’image fixe
 - **Langue :** English, Français, Deutsch, Español ou Italiano — modifie l’interface sur cet appareil (également sélectionnable depuis l’en-tête, la page des tables côté joueur et le tableau de statut public)
 - **Devise :** $ (USD), € (EUR) ou £ (GBP)
 - **Remise abonné :** pourcentage de remise (0-100 %)

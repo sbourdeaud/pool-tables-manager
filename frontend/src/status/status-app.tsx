@@ -7,6 +7,7 @@ import { isVenueOpenAt, parseWeeklyOpeningHours } from '@/lib/opening-hours'
 import { lookingForPlayersLabel } from '@/lib/player-search'
 import { applyTheme, getStoredTheme } from '@/lib/theme'
 import { cn, tableBackgroundStyle } from '@/lib/utils'
+import { showsTableAnimation, TableBackgroundVideo, useTableAnimations } from '@/components/table-background-video'
 import { LanguageSelect, useI18n } from '@/lib/i18n'
 import { PublicInfoMenu } from '@/components/public-info-menu'
 import { TableTypeIcon } from '@/components/type-icon'
@@ -34,6 +35,7 @@ export function StatusApp() {
   const [publicSettings, setPublicSettings] = React.useState<SettingsMap | null>(null)
   const [settingsLoading, setSettingsLoading] = React.useState(true)
   const [settingsError, setSettingsError] = React.useState(false)
+  const animations = useTableAnimations(publicSettings?.table_animations)
   const [waitlistSummary, setWaitlistSummary] = React.useState<PublicWaitlistSummary | null>(null)
 
   const toggleTheme = () => {
@@ -218,7 +220,8 @@ export function StatusApp() {
                   .sort((a, b) => a.number - b.number)
                   .map((tb) => {
                     const status = venueOpen === false ? 'unavailable' : (tb.status || 'available')
-                    const backgroundStyle = tableBackgroundStyle(tb.typeBackground, tb.typeBackgroundOpacity, tb.status === 'occupied')
+                    const animated = showsTableAnimation(animations, tb.typeBackground, tb.status === 'occupied')
+                    const backgroundStyle = tableBackgroundStyle(tb.typeBackground, tb.typeBackgroundOpacity, tb.status === 'occupied', animated)
                     return (
                       <div
                         key={tb.number}
@@ -229,9 +232,11 @@ export function StatusApp() {
                           status === 'available' && 'border-l-emerald-500/70 bg-gradient-to-b from-emerald-500/15 to-emerald-600/10',
                           status === 'unavailable' && 'border-l-rose-500/70 bg-gradient-to-b from-rose-500/15 to-rose-600/10',
                           backgroundStyle && 'text-white',
+                          animated && 'relative isolate',
                         )}
                         style={backgroundStyle}
                       >
+                        {animated && <TableBackgroundVideo background={tb.typeBackground} opacity={tb.typeBackgroundOpacity} occupied />}
                         <div className="flex items-baseline justify-between gap-2">
                           <span className="text-xl font-bold">#{tb.number}</span>
                           <span className="text-[11px] uppercase tracking-wider opacity-75">{t(status.charAt(0).toUpperCase() + status.slice(1))}</span>
