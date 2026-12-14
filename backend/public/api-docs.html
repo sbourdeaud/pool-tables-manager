@@ -6,8 +6,17 @@
     <title>API Reference — Pool Tables Manager</title>
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="stylesheet" href="/vendor/swagger-ui/swagger-ui.css" />
+    <script>
+      // Follow the theme chosen in the app (stored by frontend/src/lib/theme.ts).
+      try { if (localStorage.getItem('theme') === 'dark') document.documentElement.classList.add('dark') } catch {}
+    </script>
     <style>
       body { margin: 0; background: #fafafa; }
+      html.dark { color-scheme: dark; }
+      html.dark body { background: #0b1120; }
+      /* Swagger UI has no dark theme: invert its light palette and turn the hues back. */
+      html.dark .swagger-ui { filter: invert(0.9) hue-rotate(180deg); }
+      html.dark .swagger-ui img { filter: invert(1) hue-rotate(180deg); }
       .topbar { display: none; }
       .swagger-ui .info { margin: 24px 0; }
       .swagger-ui .info .title small pre { background: transparent; }
