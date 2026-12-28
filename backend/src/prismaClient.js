@@ -231,8 +231,28 @@ function fieldFilter(modelName, ref, field, filter) {
   return combineAnd(parts);
 }
 
-function buildCondition(modelName, m, where) {
+// Prisma 7 names a compound unique filter after its fields joined by "_",
+// such as { periodType_periodKey: { periodType, periodKey } }. Spread it into
+// one equality per field.
+function isCompoundKey(modelName, key, value) {
+  if (fieldsOf(modelName)[key] || !isPlainObject(value)) return false;
+  const parts = Object.keys(value);
+  return parts.length > 1 && parts.join('_') === key && parts.every((f) => fieldsOf(modelName)[f]);
+}
+
+function expandCompound(modelName, where) {
+  if (!where) return where;
+  const out = {};
+  for (const [key, value] of Object.entries(where)) {
+    if (isCompoundKey(modelName, key, value)) Object.assign(out, value);
+    else out[key] = value;
+  }
+  return out;
+}
+
+function buildCondition(modelName, m, rawWhere) {
   const parts = [];
+  const where = expandCompound(modelName, rawWhere);
   for (const [key, value] of Object.entries(where || {})) {
     if (value === undefined) continue;
     if (key === 'AND') {
@@ -289,7 +309,12 @@ function orderItems(modelName, orderBy) {
       const dir = typeof spec === 'string' ? spec : spec.sort;
       const nulls = typeof spec === 'object' ? spec.nulls : undefined;
       const opts = nulls ? { nulls } : undefined;
-      items.push((m) => (dir === 'desc' ? m[field].desc(opts) : m[field].asc(opts)));
+      // Prisma 8 cannot order by a boolean column; order by its integer cast,
+      // which sorts false before true like PostgreSQL's boolean order.
+      const orderable = codecOf(modelName, field) === 'pg/bool@1'
+        ? (m, tools) => tools.fns.raw`(${m[field]})::int`.returns('pg/int4@1')
+        : (m) => m[field];
+      items.push((m, tools) => (dir === 'desc' ? orderable(m, tools).desc(opts) : orderable(m, tools).asc(opts)));
     }
   }
   return items;
@@ -413,6 +438,7 @@ function makeDelegate(getOrm, modelName) {
     }),
     upsert: ({ where, create, update, select } = {}) => run(async () => {
       requireUnique(where, 'upsert');
+      where = expandCompound(modelName, where);
       const keys = Object.keys(where).filter((k) => where[k] !== undefined);
       const args = {
         create: encodeData(modelName, { ...where, ...create }),
