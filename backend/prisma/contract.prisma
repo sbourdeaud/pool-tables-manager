@@ -1,0 +1,325 @@
+// use prisma-8
+// Prisma 8 contract: the source of truth for the database schema.
+// Field names match the former Prisma 7 schema so API payloads keep their keys.
+// After editing, run `npm run prisma:emit` and commit src/prisma/contract.{json,d.ts}.
+
+model CashShift {
+  id                Uuid                    @id(map: "CashShift_pkey") @default(sql`gen_random_uuid()`)
+  openingFloatCents Int                     @default(0) @map("opening_float_cents")
+  openedBy          String?                 @map("opened_by")
+  openedAt          DateTime(precision: 6)  @default(now()) @map("opened_at")
+  countedCents      Int?                    @map("counted_cents")
+  expectedCents     Int?                    @map("expected_cents")
+  varianceCents     Int?                    @map("variance_cents")
+  closedBy          String?                 @map("closed_by")
+  closedAt          DateTime(precision: 6)? @map("closed_at")
+  notes             String?
+
+  @@index([openedAt], map: "CashShift_opened_at_idx")
+}
+
+model ClosurePeriod {
+  id                 Uuid                                       @id(map: "ClosurePeriod_pkey") @default(sql`gen_random_uuid()`)
+  periodType         String                                     @map("period_type")
+  periodKey          String                                     @map("period_key")
+  fromDate           DateTime(storage: timestamp, precision: 6) @map("from_date")
+  toDate             DateTime(storage: timestamp, precision: 6) @map("to_date")
+  totalsJson         String                                     @map("totals_json")
+  totalHtCents       Int                                        @map("total_ht_cents")
+  totalVatCents      Int                                        @map("total_vat_cents")
+  totalTtcCents      Int                                        @map("total_ttc_cents")
+  closedAt           DateTime(storage: timestamp, precision: 6) @default(now()) @map("closed_at")
+  closedBy           String?                                    @map("closed_by")
+  reconciliationJson String?                                    @map("reconciliation_json")
+
+  @@index([periodType, periodKey], map: "ClosurePeriod_period_type_period_key_key", unique: true)
+}
+
+model CreditNote {
+  id              Uuid                   @id(map: "CreditNote_pkey") @default(sql`gen_random_uuid()`)
+  number          Int
+  year            Int
+  receiptId       Uuid                   @map("receipt_id")
+  sessionId       Uuid                   @map("session_id")
+  paymentId       Uuid?                  @map("payment_id")
+  itemsJson       String                 @map("items_json")
+  subtotalHtCents Int                    @map("subtotal_ht_cents")
+  vatCents        Int                    @map("vat_cents")
+  totalTtcCents   Int                    @map("total_ttc_cents")
+  reason          String?
+  createdBy       String?                @map("created_by")
+  createdAt       DateTime(precision: 6) @default(now()) @map("created_at")
+
+  @@index([createdAt], map: "CreditNote_created_at_idx")
+  @@index([receiptId], map: "CreditNote_receipt_id_idx")
+  @@index([year, number], map: "CreditNote_year_number_key", unique: true)
+}
+
+model Drink {
+  id             Uuid                   @id(map: "Drink_pkey") @default(sql`gen_random_uuid()`)
+  name_en         String                 @map("name_en")
+  name_fr         String?                @map("name_fr")
+  price_cents     Int                    @map("price_cents")
+  taxable        Boolean                @default(true)
+  createdAt      DateTime(precision: 6) @default(now()) @map("created_at")
+  vatRatePercent Int                    @default(20) @map("vat_rate_percent")
+  category       String?
+}
+
+model Payment {
+  id                   Uuid                   @id(map: "Payment_pkey") @default(sql`gen_random_uuid()`)
+  sessionId            Uuid                   @map("session_id")
+  receiptId            Uuid?                  @map("receipt_id")
+  provider             String                 @default("cash")
+  method               String                 @default("cash")
+  amountCents          Int                    @map("amount_cents")
+  currency             String                 @default("EUR")
+  status               String                 @default("captured")
+  providerRef          String?                @map("provider_ref")
+  detailsJson          String?                @map("details_json")
+  idempotencyKey       String?                @map("idempotency_key")
+  refundedCents        Int                    @default(0) @map("refunded_cents")
+  createdBy            String?                @map("created_by")
+  createdAt            DateTime(precision: 6) @default(now()) @map("created_at")
+  updatedAt            DateTime(precision: 6) @default(now()) @map("updated_at")
+  refundOperationsJson String                 @default("[]") @map("refund_operations_json")
+
+  @@index([createdAt], map: "Payment_created_at_idx")
+  @@index([idempotencyKey], map: "Payment_idempotency_key_key", unique: true)
+  @@index([providerRef], map: "Payment_provider_ref_key", unique: true)
+  @@index([receiptId], map: "Payment_receipt_id_idx")
+  @@index([sessionId], map: "Payment_session_id_idx")
+}
+
+model PaymentEvent {
+  id          Uuid                   @id(map: "PaymentEvent_pkey") @default(sql`gen_random_uuid()`)
+  provider    String
+  eventId     String                 @map("event_id")
+  type       String                 @map("type")
+  payloadJson String                 @map("payload_json")
+  createdAt   DateTime(precision: 6) @default(now()) @map("created_at")
+
+  @@index([eventId], map: "PaymentEvent_event_id_key", unique: true)
+  @@index([provider, createdAt], map: "PaymentEvent_provider_created_at_idx")
+}
+
+model PendingOrder {
+  id          Uuid                                        @id(map: "PendingOrder_pkey") @default(sql`gen_random_uuid()`)
+  sessionId   Uuid                                        @map("session_id")
+  tableId     Uuid                                        @map("table_id")
+  itemsJson   String                                      @map("items_json")
+  totalCents  Int                                         @map("total_cents")
+  status      String                                      @default("pending")
+  createdAt   DateTime(storage: timestamp, precision: 6)  @default(now()) @map("created_at")
+  fulfilledAt DateTime(storage: timestamp, precision: 6)? @map("fulfilled_at")
+
+  @@index([sessionId], map: "PendingOrder_session_id_idx")
+  @@index([status], map: "PendingOrder_status_idx")
+}
+
+model TableType {
+  id                Uuid                   @id(map: "TableType_pkey") @default(sql`gen_random_uuid()`)
+  name_en            String                 @map("name_en")
+  name_fr            String?                @map("name_fr")
+  base_hourly_cents   Int                    @map("base_hourly_cents")
+  createdAt         DateTime(precision: 6) @default(now()) @map("created_at")
+  vatRatePercent    Int                    @default(20) @map("vat_rate_percent")
+  maxUsedHours      Int?                   @map("max_used_hours")
+  icon              String                 @default("american")
+  background        String?
+  backgroundOpacity Int                    @default(70) @map("background_opacity")
+  poolTables        PoolTable[]
+
+  @@check(expression: sql`((background_opacity >= 0) AND (background_opacity <= 100))`, map: "TableType_background_opacity_check")
+}
+
+model PoolTable {
+  id                          Uuid                   @id(map: "PoolTable_pkey") @default(sql`gen_random_uuid()`)
+  tableTypeId                 Uuid                   @map("table_type_id")
+  number                      Int
+  status                      String                 @default("available")
+  createdAt                   DateTime(precision: 6) @default(now()) @map("created_at")
+  totalUsedSeconds            Int                    @default(0) @map("total_used_seconds")
+  usedSinceMaintenanceSeconds Int                    @default(0) @map("used_since_maintenance_seconds")
+  sessions                    Session[]
+  tableType                   TableType              @relation(fields: [tableTypeId], references: [id], onDelete: Cascade, map: "PoolTable_table_type_id_fkey")
+
+  @@index([tableTypeId], map: "PoolTable_table_type_id_idx")
+}
+
+model Receipt {
+  id               Uuid                                       @id(map: "Receipt_pkey") @default(sql`gen_random_uuid()`)
+  number           Int
+  year             Int
+  sessionId        Uuid                                       @map("session_id")
+  itemsJson        String                                     @map("items_json")
+  subtotalHtCents  Int                                        @map("subtotal_ht_cents")
+  vatCents         Int                                        @map("vat_cents")
+  totalTtcCents    Int                                        @map("total_ttc_cents")
+  discountCents    Int                                        @default(0) @map("discount_cents")
+  createdAt        DateTime(storage: timestamp, precision: 6) @default(now()) @map("created_at")
+  sessionStartedAt DateTime?                                  @map("session_started_at")
+  sessionEndedAt   DateTime?                                  @map("session_ended_at")
+
+  @@index([sessionId], map: "Receipt_session_id_idx")
+  @@index([year, number], map: "Receipt_year_number_key", unique: true)
+}
+
+model User {
+  id                Uuid                   @id(map: "User_pkey") @default(sql`gen_random_uuid()`)
+  name              String?
+  email             String                 @unique(map: "User_email_key")
+  role              String                 @default("user")
+  preferredLanguage String?                @map("preferred_language")
+  preferredTheme    String?                @map("preferred_theme")
+  createdAt         DateTime(precision: 6) @default(now()) @map("created_at")
+  sessions          Session[]
+  transactions      Transaction[]
+}
+
+model Session {
+  id                     Uuid                    @id(map: "Session_pkey") @default(sql`gen_random_uuid()`)
+  tableId                Uuid                    @map("table_id")
+  patronId               Uuid?                   @map("patron_id")
+  startedAt              DateTime(precision: 6)  @default(now()) @map("started_at")
+  endedAt                DateTime(precision: 6)? @map("ended_at")
+  status                 String                  @default("active")
+  createdAt              DateTime(precision: 6)  @default(now()) @map("created_at")
+  numberOfPlayers        Int?                    @default(1) @map("number_of_players")
+  pin                    String?
+  lookingForPlayersCount Int?                    @map("looking_for_players_count")
+  lookingForPlayersUpTo  Boolean                 @default(false) @map("looking_for_players_up_to")
+  sessionPlayers         SessionPlayer[]
+  tabLineItems           TabLineItem[]
+  transactions           Transaction[]
+  patron                 User?                   @relation(fields: [patronId], references: [id], map: "Session_patron_id_fkey", index: false)
+  table                  PoolTable               @relation(fields: [tableId], references: [id], onDelete: Cascade, map: "Session_table_id_fkey")
+
+  @@index([tableId], map: "Session_table_id_idx")
+  @@check(expression: sql`((looking_for_players_count IS NULL) OR ((looking_for_players_count >= 1) AND (looking_for_players_count <= 50)))`, map: "Session_looking_for_players_count_check")
+}
+
+model SessionPlayer {
+  id                Uuid      @id(map: "SessionPlayer_pkey") @default(sql`gen_random_uuid()`)
+  sessionId         Uuid      @map("session_id")
+  playerNumber      Int       @map("player_number")
+  isSubscriber      Boolean   @default(false) @map("is_subscriber")
+  joinedAt          DateTime  @default(now()) @map("joined_at")
+  leftAt            DateTime? @map("left_at")
+  status            String    @default("active")
+  settledTableCents Int       @default(0) @map("settled_table_cents")
+  settledAt         DateTime? @map("settled_at")
+  settledBy         String?   @map("settled_by")
+  createdAt         DateTime  @default(now()) @map("created_at")
+  session           Session   @relation(fields: [sessionId], references: [id], onDelete: Cascade, map: "SessionPlayer_session_id_fkey", index: "SessionPlayer_session_id_player_number_key")
+
+  @@index([sessionId, playerNumber], map: "SessionPlayer_session_id_player_number_key", unique: true)
+  @@index([sessionId, status], map: "SessionPlayer_session_id_status_idx")
+}
+
+model Setting {
+  id    Uuid   @id(map: "Setting_pkey") @default(sql`gen_random_uuid()`)
+  key   String @unique(map: "Setting_key_key")
+  value String
+}
+
+model Subscription {
+  id                 Uuid                    @id(map: "Subscription_pkey") @default(sql`gen_random_uuid()`)
+  patronId           Uuid                    @map("patron_id")
+  plan_name           String                  @map("plan_name")
+  monthly_fee_cents    Int                     @map("monthly_fee_cents")
+  active_from         DateTime(precision: 6)  @map("active_from")
+  active_until        DateTime(precision: 6)? @map("active_until")
+  auto_renew          Boolean                 @default(true) @map("auto_renew")
+  createdAt          DateTime(precision: 6)  @default(now()) @map("created_at")
+  current_period_start DateTime(precision: 6)? @map("current_period_start")
+
+  @@index([patronId], map: "Subscription_patron_id_idx")
+}
+
+model TabLineItem {
+  id              Uuid                                        @id(map: "TabLineItem_pkey") @default(sql`gen_random_uuid()`)
+  sessionId       Uuid                                        @map("session_id")
+  type           String                                      @map("type")
+  description     String?
+  quantity        Decimal                                     @default(1)
+  unitPrice       Int                                         @map("unit_price")
+  totalCents      Int                                         @map("total_cents")
+  createdAt       DateTime(precision: 6)                      @default(now()) @map("created_at")
+  vatRatePercent  Int?                                        @map("vat_rate_percent")
+  vatAmountCents  Int?                                        @default(0) @map("vat_amount_cents")
+  voidedAt        DateTime(storage: timestamp, precision: 6)? @map("voided_at")
+  voidedBy        String?                                     @map("voided_by")
+  voidReason      String?                                     @map("void_reason")
+  correctedFromId String?                                     @map("corrected_from_id")
+  session         Session                                     @relation(fields: [sessionId], references: [id], onDelete: Cascade, map: "TabLineItem_session_id_fkey")
+
+  @@index([sessionId], map: "TabLineItem_session_id_idx")
+  @@index([voidedAt], map: "TabLineItem_voided_at_idx")
+  @@index([createdAt], map: "idx_tablineitem_createdat")
+  @@index([type], map: "idx_tablineitem_type")
+}
+
+model TableBackgroundImage {
+  id          Uuid     @id(map: "TableBackgroundImage_pkey") @default(sql`gen_random_uuid()`)
+  contentType String   @map("content_type")
+  bytes       Bytes
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  @@check(expression: sql`((octet_length(bytes) >= 1) AND (octet_length(bytes) <= 5242880))`, map: "TableBackgroundImage_bytes_check")
+  @@check(expression: sql`(content_type = ANY (ARRAY['image/jpeg'::text, 'image/png'::text, 'image/webp'::text]))`, map: "TableBackgroundImage_content_type_check")
+}
+
+model Transaction {
+  id          Uuid                   @id(map: "Transaction_pkey") @default(sql`gen_random_uuid()`)
+  userId      Uuid?                  @map("user_id")
+  sessionId   Uuid?                  @map("session_id")
+  amountCents Int                    @map("amount_cents")
+  type       String                 @map("type")
+  createdAt   DateTime(precision: 6) @default(now()) @map("created_at")
+  session     Session?               @relation(fields: [sessionId], references: [id], map: "Transaction_session_id_fkey", index: false)
+  user        User?                  @relation(fields: [userId], references: [id], map: "Transaction_user_id_fkey", index: false)
+
+  @@index([createdAt], map: "Transaction_created_at_idx")
+}
+
+model UserSession {
+  sid    String(storage: varchar)                   @id(map: "user_sessions_pkey")
+  sess   Json
+  expire DateTime(storage: timestamp, precision: 6)
+
+  @@index([expire], map: "IDX_user_sessions_expire")
+  @@map("user_sessions")
+}
+
+model VenueEvent {
+  id               Uuid     @id(map: "VenueEvent_pkey") @default(sql`gen_random_uuid()`)
+  title            String
+  description      String?
+  eventDate        Date     @map("event_date")
+  allDay           Boolean  @default(false) @map("all_day")
+  startTime        String?  @map("start_time")
+  endTime          String?  @map("end_time")
+  tableTypeIdsJson String   @map("table_type_ids_json")
+  createdAt        DateTime @default(now()) @map("created_at")
+  updatedAt        DateTime @default(now()) @map("updated_at")
+
+  @@index([eventDate], map: "VenueEvent_event_date_idx")
+  @@check(expression: sql`((all_day AND (start_time IS NULL) AND (end_time IS NULL)) OR ((NOT all_day) AND (start_time ~ '^(0[0-9]|1[0-9]|2[0-3]):[0-5][0-9]$'::text) AND (end_time ~ '^(0[0-9]|1[0-9]|2[0-3]):[0-5][0-9]$'::text) AND (end_time > start_time)))`, map: "VenueEvent_check")
+  @@check(expression: sql`((char_length(btrim(title)) >= 1) AND (char_length(btrim(title)) <= 120))`, map: "VenueEvent_title_check")
+}
+
+model WaitlistEntry {
+  id            Uuid     @id(map: "WaitlistEntry_pkey") @default(sql`gen_random_uuid()`)
+  patronName    String   @map("patron_name")
+  partySize     Int      @map("party_size")
+  tableTypeId   Uuid     @map("table_type_id")
+  tableTypeName String   @map("table_type_name")
+  createdAt     DateTime @default(now()) @map("created_at")
+
+  @@index([tableTypeId, createdAt], map: "WaitlistEntry_table_type_id_created_at_idx")
+  @@check(expression: sql`(party_size > 0)`, map: "WaitlistEntry_party_size_check")
+}
+
+extension pgcrypto {
+}

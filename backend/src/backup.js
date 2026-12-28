@@ -1,12 +1,15 @@
 // Consistent database backup/restore built on the PostgreSQL client tools.
 // Export streams a custom-format dump (built-in zlib compression) taken in a
 // single consistent snapshot; import validates the archive, restores it inside
-// a single transaction, then brings the schema up to date with Prisma migrate.
+// a single transaction, then brings the schema up to date with
+// scripts/migrate-database.js (legacy Prisma 7 history + Prisma 8 migrations).
 
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const { spawn } = require('child_process');
+
+const MIGRATE_SCRIPT = path.join(__dirname, '..', 'scripts', 'migrate-database.js');
 
 // Tables we expect in an app backup. Used to reject unrelated archives.
 const REQUIRED_TABLES = [
@@ -121,12 +124,20 @@ function createBackupService({ spawnFn = spawn, databaseUrl = process.env.DATABA
 
       // 3) Bring the schema up to date (backups from older versions) and drop
       // the Prisma pool so new connections see the restored objects.
+      // --clean only replaces objects the archive holds: images and the Prisma 8
+      // contract signature (schema "prisma") that an older archive lacks would
+      // otherwise survive from the live database.
       const hasImages = /\bTABLE (?:DATA )?public TableBackgroundImage(?:\s|$)/.test(listing.stdout);
-      const cleanup = hasImages ? { code: 0 } : await run(spawnFn, 'psql', [
+      const hasSignature = /\bTABLE (?:DATA )?prisma signatures(?:\s|$)/.test(listing.stdout);
+      const cleanupSql = [
+        hasImages ? null : 'DO $$ BEGIN IF to_regclass(\'public."TableBackgroundImage"\') IS NOT NULL THEN TRUNCATE TABLE public."TableBackgroundImage"; END IF; END $$;',
+        hasSignature ? null : 'DROP SCHEMA IF EXISTS prisma CASCADE;'
+      ].filter(Boolean);
+      const cleanup = cleanupSql.length === 0 ? { code: 0 } : await run(spawnFn, 'psql', [
         '--dbname', databaseUrl, '--no-psqlrc', '--set', 'ON_ERROR_STOP=1',
-        '--command', 'DO $$ BEGIN IF to_regclass(\'public."TableBackgroundImage"\') IS NOT NULL THEN TRUNCATE TABLE public."TableBackgroundImage"; END IF; END $$;'
+        '--command', cleanupSql.join(' ')
       ]);
-      const migrate = cleanup.code === 0 ? await run(spawnFn, 'npx', ['prisma', 'migrate', 'deploy'], {
+      const migrate = cleanup.code === 0 ? await run(spawnFn, process.execPath, [MIGRATE_SCRIPT], {
         env: { ...process.env, DATABASE_URL: databaseUrl }
       }) : null;
       let disconnected = false;
@@ -159,4 +170,4 @@ function createBackupService({ spawnFn = spawn, databaseUrl = process.env.DATABA
   return { exportTo, importFrom, isBusy: () => busy };
 }
 
-module.exports = { createBackupService, REQUIRED_TABLES };
+module.exports = { createBackupService, REQUIRED_TABLES, MIGRATE_SCRIPT };

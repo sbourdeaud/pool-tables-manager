@@ -20,8 +20,10 @@ Comprehensive Jest + Supertest integration test suite for the Pool Tables Manage
 
 ## Requirements
 
-- Node.js **22.18.0+ within 22.x**, or **24.11.0+** (`^22.18.0 || >=24.11.0`); `.nvmrc` pins **22.23.4**
-- No database is required: the Prisma client is fully mocked
+- Node.js **22.18.0+ within 22.x**, or **24.11.0+** (`^22.18.0 || >=24.11.0`); `.nvmrc` pins **24.24.0**.
+  The PostgreSQL integration suites load the real `src/prismaClient` (Prisma ORM 8, ES modules) and
+  need Node **24.9+**: `npm test` sets `--experimental-vm-modules` so Jest can `require()` them.
+- No database is required for the default run: `src/prismaClient` is fully mocked
 - `openid-client` is stubbed (see below)
 
 ## Architecture
@@ -64,7 +66,7 @@ docker run --rm \
   --network pool-tables-manager_default \
   -v $(pwd)/backend:/app \
   -w /app \
-  node:22.23.4-alpine \
+  node:24.24.0-alpine \
   sh -c "npm test"
 ```
 
@@ -153,7 +155,7 @@ jobs:
 ### GitLab CI Example
 ```yaml
 test:backend:
-  image: node:22.23.4-alpine
+  image: node:24.24.0-alpine
   stage: test
   script:
     - cd backend

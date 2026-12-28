@@ -1,7 +1,48 @@
 # Upgrade Guide
 
 How the application was upgraded from the original vanilla-JS UI / Prisma 5 stack to the current
-React UI + Prisma 7 stack, and how to perform similar upgrades in the future.
+React UI + Prisma ORM 8 stack, and how to perform similar upgrades in the future.
+
+## Prisma ORM 8 upgrade (December 2026)
+
+| Component        | Before                                         | After |
+| ---------------- | ---------------------------------------------- | ----- |
+| Prisma ORM / CLI | 7.10.1 (`@prisma/client` + `@prisma/adapter-pg`) | 8.0.1 (`@prisma/orm-postgres` on `pg`) |
+| Node.js          | 22.23.4 (`.nvmrc`, `node:22.23.4-alpine`)       | 24.24.0 (`.nvmrc`, `node:24.24.0-alpine`) |
+| Schema source    | `prisma/schema.prisma`                          | `prisma/contract.prisma` (emitted to `src/prisma/contract.json`) |
+| Migrations       | `prisma migrate deploy` over `prisma/migrations` | `scripts/migrate-database.js`: legacy SQL (`prisma/migrations-prisma7`) → `prisma db sign` → `prisma db migrate` |
+
+**Database impact: no manual work, no table or data change.** On the first start of the new image
+the entrypoint:
+
+1. applies any pending legacy migrations (as `prisma migrate deploy` did; none for an up-to-date
+   database) and records them in `_prisma_migrations`, which stays in place;
+2. runs `prisma db sign` once: it verifies that the live schema matches the Prisma 8 baseline
+   contract and records a signature in a new `prisma` schema (`prisma.signatures` and a few
+   bookkeeping tables). Extra columns or indexes left by old manual changes are tolerated; a missing
+   or differently typed column stops startup with a list of differences (`prisma db verify`);
+3. runs `prisma db migrate`, a no-op until a release adds Prisma 8 migrations.
+
+Rolling back to a Prisma 7 image is safe: it ignores the `prisma` schema and finds every legacy
+migration already applied. Backups taken by either version restore on this version: an archive
+without a signature is upgraded and signed after the restore.
+
+**Why the contract is not the old schema.prisma:** the Prisma 7 schema described ids as text and
+timestamps without time zone, while the migrations had created `uuid`, `timestamptz` and `numeric`
+columns; Prisma 7 never checked. Prisma 8 refuses to adopt a database its contract does not
+describe, so `contract.prisma` was inferred from a database built by the migrations and keeps the
+former field names (the API's JSON keys). It also records that `PoolTable.number` has **no**
+unique constraint in the database, although the old schema declared `@unique`.
+
+**Data access:** `src/prismaClient.js` keeps the Prisma 7 call shapes used across `server.js` and
+the tests, translated to the Prisma 8 query API, with Prisma 7's result types (`Date` for
+`@db.Date`, numbers for `TabLineItem.quantity`, `BigInt`/`Decimal`-like values from raw SQL) and
+error codes (`P2002`, `P2025`, `P2010`). Call sites can move to the native API (`prisma.$orm`) one
+at a time.
+
+**Node 24:** Prisma 8 ships ES modules only. Node 22.18+ loads them with `require()`, but Jest needs
+Node 24.9+ (`--experimental-vm-modules`) for the PostgreSQL integration suites, so the pinned
+runtime moved to the current LTS. The supported `engines` range is unchanged.
 
 ## Versions after the 2026 UI + backend upgrade
 

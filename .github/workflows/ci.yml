@@ -88,10 +88,13 @@ jobs:
         run: npm ci
       - name: Lint
         run: npm run lint
-      - name: Generate Prisma client
-        run: npx prisma generate
+      - name: Check the committed Prisma contract
+        # Prisma 8 has no client generation; the runtime reads src/prisma/contract.json.
+        run: |
+          npx prisma contract emit --no-interactive
+          git diff --exit-code -- src/prisma
       - name: Apply test database migrations
-        run: npx prisma migrate deploy
+        run: node scripts/migrate-database.js
       - name: Test with coverage
         # One blocking invocation: coverage must not hide a failure or run tests twice.
         run: npm test -- --coverage --coverageReporters=json --coverageReporters=lcov --coverageReporters=text

@@ -40,14 +40,14 @@ Building from source remains available with `docker compose up -d --build`.
 The application will automatically:
 - Wait for the database to be ready
 - Detect if it's a fresh database
-- Run all migrations
-- Generate the Prisma client (Prisma 7 with the PostgreSQL driver adapter)
+- Run all migrations (`node scripts/migrate-database.js`, see below)
 - Start the server
 
 > **Database requirements**: none beyond a reachable PostgreSQL 18. Upgrading from any previous
-> version needs **no manual SQL**: the container applies additive Prisma migrations at startup (the
-> most recent adds the nullable `Drink.category` column and backfills obvious items). Take a
-> `pg_dump` backup as usual — see [UPGRADE-GUIDE.md](UPGRADE-GUIDE.md).
+> version needs **no manual SQL**: at startup the container applies any pending legacy (Prisma 7)
+> migrations, signs the database for Prisma ORM 8 the first time (`prisma db sign`, which verifies
+> the schema and adds a small `prisma` schema holding the contract signature), then applies Prisma 8
+> migrations. Take a `pg_dump` backup as usual — see [UPGRADE-GUIDE.md](UPGRADE-GUIDE.md).
 
 ## Deployment to New Machine
 
@@ -95,16 +95,16 @@ docker-compose logs -f app
 ```
 
 The entrypoint script will automatically:
-- Check for pending migrations
-- Apply them safely
-- Resolve common migration conflicts
-- Regenerate the Prisma client (Prisma 7 + `@prisma/adapter-pg`)
+- Apply pending legacy (Prisma 7) migrations, recorded in `_prisma_migrations` as before
+- Sign the database for Prisma ORM 8 if it is not signed yet (verifies the schema first)
+- Apply pending Prisma 8 migrations (`prisma db migrate`)
 - Start the server
 
 Both packages require Node.js **22.18.0 or newer within 22.x**, or **24.11.0 and newer**
-(`^22.18.0 || >=24.11.0`). Local development and CI use **22.23.4**, pinned in `.nvmrc`;
-run `nvm install && nvm use` from the repository root before installing dependencies.
-Both Docker build stages use the Alpine-based `node:22.23.4-alpine` image. Update `.nvmrc`
+(`^22.18.0 || >=24.11.0`). Local development and CI use **24.24.0**, pinned in `.nvmrc`
+(the backend's PostgreSQL integration tests need Node 24.9+ for Jest to load Prisma 8's ES
+modules); run `nvm install && nvm use` from the repository root before installing dependencies.
+Both Docker build stages use the Alpine-based `node:24.24.0-alpine` image. Update `.nvmrc`
 and both image tags in `backend/Dockerfile` together when upgrading the pinned runtime.
 
 ## Troubleshooting
@@ -125,11 +125,12 @@ docker-compose restart
 ### Migration Issues
 If migrations fail:
 ```bash
-# Check migration status (Prisma 7 reads the URL from prisma.config.ts)
-docker exec -e DATABASE_URL="postgres://postgres:example@db:5432/pool_tables" pool-tables-manager-app-1 npx prisma migrate status
+# Prisma 8 migration status, and every difference between the live schema and the contract
+docker exec pool-tables-manager-app-1 sh -c 'npx prisma migration status --db "$DATABASE_URL"'
+docker exec pool-tables-manager-app-1 sh -c 'npx prisma db verify --db "$DATABASE_URL"'
 
-# Force reset (WARNING: deletes all data)
-docker exec pool-tables-manager-app-1 npx prisma migrate reset --force
+# Re-run the startup migration step and read its output
+docker exec pool-tables-manager-app-1 node scripts/migrate-database.js
 docker-compose restart app
 ```
 
@@ -160,12 +161,12 @@ docker-compose up -d
 
 ### Run Migrations Manually
 ```bash
-docker exec pool-tables-manager-app-1 npx prisma migrate deploy
+docker exec pool-tables-manager-app-1 node scripts/migrate-database.js
 ```
 
 ### Check Migration Status
 ```bash
-docker exec pool-tables-manager-app-1 npx prisma migrate status
+docker exec pool-tables-manager-app-1 sh -c 'npx prisma migration status --db "$DATABASE_URL"'
 ```
 
 ### Access Database Directly
@@ -177,7 +178,7 @@ docker exec -it pool-tables-manager-db-1 psql -U postgres -d pool_tables
 
 Admins can export/restore from **Admin → Database Backup** (consistent compressed `pg_dump` archive).
 The image ships `postgresql-client` for this; restores are transactional and followed by
-`prisma migrate deploy`. Restore only archives produced by this app and the same PostgreSQL major
+`scripts/migrate-database.js`, so archives from releases before Prisma ORM 8 are upgraded and signed. Restore only archives produced by this app and the same PostgreSQL major
 version, and prefer doing it outside opening hours.
 
 ### Backup Database with pg_dump
@@ -240,14 +241,16 @@ pool-tables-manager/
 ├── frontend/                   # React 19 + Vite 8 + Tailwind 4 source
 │   └── src/                    # staff SPA, player app, status board
 ├── backend/
-│   ├── Dockerfile              # App container definition (node:22.23.4-alpine)
-│   ├── docker-entrypoint.sh    # Startup script (migrations + Prisma client + server)
+│   ├── Dockerfile              # App container definition (node:24.24.0-alpine)
+│   ├── docker-entrypoint.sh    # Startup script (migrations + server)
 │   ├── server.js               # Express 5 API + static frontend host
-│   ├── prisma.config.ts        # Prisma 7 datasource config
+│   ├── prisma.config.ts        # Prisma 8 config (contract, output, migrations)
+│   ├── scripts/migrate-database.js # Legacy + Prisma 8 migrations, run at startup/restore
 │   ├── package.json            # Dependencies
 │   ├── prisma/
-│   │   ├── schema.prisma       # Database schema
-│   │   └── migrations/         # Migration files
+│   │   ├── contract.prisma     # Database schema (Prisma 8 contract)
+│   │   ├── migrations/         # Prisma 8 migrations (baseline + later changes)
+│   │   └── migrations-prisma7/ # Frozen Prisma 7 SQL history (applied by migrate-database.js)
 │   ├── public/                 # Built frontend (index/table/status.html + assets/) + classic/ archive
 │   └── tests/                  # Integration tests
 ├── docker-compose.yml          # Container orchestration

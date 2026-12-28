@@ -42,7 +42,7 @@ describePostgres('Card payment PostgreSQL integration in a disposable database',
     delete process.env.STRIPE_SECRET_KEY;
     observer = new Client({ connectionString: process.env.DATABASE_URL });
     await observer.connect();
-    const migrationsPath = path.join(__dirname, '../prisma/migrations');
+    const migrationsPath = path.join(__dirname, '../prisma/migrations-prisma7');
     for (const entry of fs.readdirSync(migrationsPath).sort()) {
       const migration = path.join(migrationsPath, entry, 'migration.sql');
       if (fs.existsSync(migration)) {

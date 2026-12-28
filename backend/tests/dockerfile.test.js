@@ -39,7 +39,9 @@ describe('Docker dependency installation', () => {
     expect(result.stdout).toContain('find node_modules');
   });
 
-  test('generates the client using the installed Prisma binary', () => {
-    expect(dockerfile).toMatch(/^RUN DATABASE_URL=.* \.\/node_modules\/\.bin\/prisma generate$/m);
+  test('checks the committed Prisma 8 contract with the installed Prisma binary', () => {
+    expect(dockerfile).toMatch(/\.\/node_modules\/\.bin\/prisma contract emit /);
+    expect(dockerfile).toMatch(/cmp src\/prisma\/contract\.json /);
+    expect(dockerfile).not.toMatch(/prisma generate/);
   });
 });
