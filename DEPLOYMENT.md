@@ -48,6 +48,8 @@ The application will automatically:
 > migrations, signs the database for Prisma ORM 8 the first time (`prisma db sign`, which verifies
 > the schema and adds a small `prisma` schema holding the contract signature), then applies Prisma 8
 > migrations. Take a `pg_dump` backup as usual — see [UPGRADE-GUIDE.md](UPGRADE-GUIDE.md).
+>
+> The image sets `PRISMA_DISABLE_TELEMETRY=1`, so the Prisma CLI run at startup sends no usage data.
 
 ## Deployment to New Machine
 

@@ -25,6 +25,8 @@ RUN cp src/prisma/contract.json /tmp/committed-contract.json \
 # ---- Runtime ------------------------------------------------------------------
 FROM node:24.24.0-alpine AS runtime
 ENV NODE_ENV=production
+# The Prisma CLI runs at startup (migrations); keep it from sending usage data.
+ENV PRISMA_DISABLE_TELEMETRY=1
 WORKDIR /app
 
 # bash for the entrypoint; PostgreSQL client tools for database backup/restore.
