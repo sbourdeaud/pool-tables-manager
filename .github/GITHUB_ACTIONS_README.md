@@ -6,7 +6,7 @@
 and `release`. All three jobs are blocking:
 
 - **Workflow validation:** release/image policy tests and actionlint.
-- **Backend lint and PostgreSQL tests:** lint, Prisma generation, migrations, and
+- **Backend lint and PostgreSQL tests:** lint, the Prisma contract check, migrations, and
   one Jest invocation with coverage. Session, payment, and backup/restore suites
   use an ephemeral PostgreSQL 18 service. Matching PostgreSQL 18 CLI tools are
   installed explicitly; never point these tests at an application database.
@@ -57,7 +57,7 @@ against their own disposable PostgreSQL instance, then combined into a verified
 multi-platform manifest. Failed smoke tests never expose release tags or `latest`
 (untagged registry digests may remain).
 
-Smoke tests check startup, migrations, `/health`, all three frontend entry points,
+Smoke tests check startup, migrations and the Prisma 8 signature (`prisma db verify`), `/health`, all three frontend entry points,
 referenced JS files, and the embedded frontend source revision. Temporary
 containers and networks are removed on script exit; no Compose volumes are used.
 

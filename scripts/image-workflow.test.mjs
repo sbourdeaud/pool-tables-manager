@@ -52,7 +52,7 @@ for (const failMigration of [false, true]) {
       const args = process.argv.slice(2);
       fs.appendFileSync(process.env.MOCK_DOCKER_LOG, JSON.stringify(args) + '\\n');
       if (args[0] === 'inspect') console.log('12345');
-      if (args[0] === 'exec' && args.includes('status') && process.env.MOCK_FAIL_MIGRATION === 'true') process.exit(1);
+      if (args[0] === 'exec' && String(args.at(-1)).includes('prisma db verify') && process.env.MOCK_FAIL_MIGRATION === 'true') process.exit(1);
     `)
     executable('curl', `
       const fs = require('node:fs');
@@ -80,7 +80,7 @@ for (const failMigration of [false, true]) {
     assert.ok(calls.some(args => args[0] === 'rm' && args.includes('--volumes')))
     assert.ok(calls.some(args => args[0] === 'network' && args[1] === 'rm'))
     assert.equal(calls.some(args => args[0] === 'logs'), failMigration)
-    assert.ok(calls.some(args => args[0] === 'exec' && args.includes('status')))
+    assert.ok(calls.some(args => args[0] === 'exec' && String(args.at(-1)).includes('prisma db verify')))
     assert.equal(calls.some(args => args[0] === 'exec' && args.includes(`EXPECTED_COMMIT=${'a'.repeat(40)}`)), !failMigration)
   })
 }
