@@ -5,7 +5,7 @@
 Pool Tables Manager is a full-stack web application for managing pool hall operations, including table sessions, tab tracking, player settlements, subscriptions, and financial reporting.
 
 **Tech Stack:**
-- **Backend:** Node.js 22, Express 5, Prisma ORM 7 (driver adapter `@prisma/adapter-pg`), openid-client 6
+- **Backend:** Node.js 24, Express 5, Prisma ORM 8 (`@prisma/orm-postgres` on `pg`), openid-client 6
 - **Database:** PostgreSQL 18
 - **Frontend:** React 19 + TypeScript 7 + Vite 8 + Tailwind CSS 4, shadcn-style components (Radix UI)
 - **Deployment:** Docker & Docker Compose
@@ -29,8 +29,9 @@ pool-tables-manager/
 │   └── package.json              # React/Vite/Tailwind dependencies
 ├── backend/
 │   ├── prisma/
-│   │   ├── schema.prisma          # Database schema
-│   │   └── migrations/            # Database migrations
+│   │   ├── contract.prisma        # Database schema: the Prisma 8 contract source
+│   │   ├── migrations/            # Prisma 8 migrations (baseline + later changes)
+│   │   └── migrations-prisma7/    # Frozen Prisma 7 SQL history
 │   ├── public/                   # Static output served by Express
 │   │   ├── index.html            # Built staff SPA
 │   │   ├── table.html            # Built player app
@@ -38,9 +39,12 @@ pool-tables-manager/
 │   │   ├── assets/               # Built JS/CSS bundles
 │   │   ├── classic/              # Archived previous vanilla-JS UI
 │   │   └── i18n/, sounds/, vendor/
-│   ├── prisma.config.ts          # Prisma 7 CLI config (datasource URL)
+│   ├── prisma.config.ts          # Prisma 8 config (contract source, output, migrations dir)
+│   ├── scripts/
+│   │   └── migrate-database.js   # Startup/restore migrations (legacy → db sign → db migrate)
 │   ├── src/
-│   │   ├── prismaClient.js       # Prisma client (driver adapter)
+│   │   ├── prisma/contract.{json,d.ts} # Emitted contract (committed; the runtime reads it)
+│   │   ├── prismaClient.js       # Data access on Prisma 8 (Prisma-7-shaped adapter, see below)
 │   │   └── sales-ledger.js       # Paid-sales ledger + prorated subscription revenue (reports)
 │   ├── server.js                 # Express API server
 │   └── Dockerfile                # Container definition
@@ -183,7 +187,9 @@ The financial report, VAT report/export, VAT closures and day close all read the
 - `GET /api/admin/backup/export` - Stream a consistent compressed `pg_dump` custom-format archive
 - `POST /api/admin/backup/import` - Upload that archive (`application/octet-stream`, ≤256 MB) and restore it
   (validated against the app tables, restored with `pg_restore --single-transaction --clean --if-exists`,
-  then `prisma migrate deploy`; the Prisma pool is disconnected so pooled connections see restored objects).
+  then `scripts/migrate-database.js`; an archive without a Prisma 8 signature has the live `prisma` schema
+  dropped first so it is upgraded and re-signed; the database pool is disconnected so pooled connections
+  see restored objects).
   Implementation: `backend/src/backup.js`; requires the `postgresql-client` tools installed in the image.
 
 ### UUID Handling Pattern
@@ -342,7 +348,7 @@ Subscribers never pay table time. A player joining in the final 15 minutes of a 
 
 ### Prerequisites
 - Docker and Docker Compose
-- Node.js **22.18.0+ within 22.x**, or **24.11.0+**; both packages use `^22.18.0 || >=24.11.0`. Local development and CI pin **22.23.4** in `.nvmrc`, matching `node:22.23.4-alpine` in Docker. Run `nvm install && nvm use` from the repository root.
+- Node.js **22.18.0+ within 22.x**, or **24.11.0+**; both packages use `^22.18.0 || >=24.11.0`. Local development and CI pin **24.24.0** in `.nvmrc`, matching `node:24.24.0-alpine` in Docker; the backend's PostgreSQL integration tests need Node 24.9+ (Jest loads Prisma 8's ES modules through `require(esm)` with `--experimental-vm-modules`, which `npm test` sets). Run `nvm install && nvm use` from the repository root.
 - PostgreSQL (via Docker)
 
 ### Running with Docker
@@ -351,8 +357,8 @@ Subscribers never pay table time. A player joining in the final 15 minutes of a 
 docker compose up -d --build
 ```
 
-Access at: `http://localhost:3000`. The entrypoint waits for the database, applies migrations,
-generates the Prisma client and starts the server.
+Access at: `http://localhost:3000`. The entrypoint waits for the database, runs
+`scripts/migrate-database.js` and starts the server.
 
 ### Running the backend natively
 
@@ -360,13 +366,12 @@ generates the Prisma client and starts the server.
 docker compose up -d db
 cd backend
 npm install
-DATABASE_URL=postgres://postgres:example@localhost:5432/pool_tables npx prisma generate
-DATABASE_URL=postgres://postgres:example@localhost:5432/pool_tables npx prisma migrate deploy
+DATABASE_URL=postgres://postgres:example@localhost:5432/pool_tables node scripts/migrate-database.js
 DATABASE_URL=postgres://postgres:example@localhost:5432/pool_tables npm run dev
 ```
 
-Prisma 7 reads the datasource URL from `prisma.config.ts` (the schema no longer contains `url`);
-`prisma generate` therefore needs `DATABASE_URL` set (any value works — it does not connect).
+Prisma 8 has no client generation step: the runtime reads the committed `src/prisma/contract.json`.
+The CLI reads `DATABASE_URL` through `prisma.config.ts`; `npm run prisma:emit` does not connect.
 
 ### Frontend development
 
@@ -377,13 +382,23 @@ npm run dev      # http://localhost:5173/ with /api and /auth proxied to :3000
 npm run build    # type-checks and writes the built app into ../backend/public/
 ```
 
-### Database Migrations
+### Database schema and migrations (Prisma ORM 8)
 
-Migrations are in `backend/prisma/migrations/`. To create a new migration:
-
-```bash
-DATABASE_URL=... npx prisma migrate dev --name migration_name
-```
+- **Schema:** `backend/prisma/contract.prisma` (Prisma 8 syntax). After editing it, run
+  `npm run prisma:emit` and commit `src/prisma/contract.json` and `contract.d.ts`; CI and the Docker
+  build fail if they are stale. Field names are the API's JSON keys: keep them stable.
+- **New migration:** against a disposable development database that is up to date,
+  `DATABASE_URL=... npm run prisma:plan -- --name <change>` writes `prisma/migrations/app/<ts>_<change>/`
+  (review `migration.ts`/`ops.json`, commit it with the moved ref and snapshot), and
+  `DATABASE_URL=... npm run prisma:migrate` applies it.
+- **Startup and restore** run `scripts/migrate-database.js`: pending legacy Prisma 7 SQL from
+  `prisma/migrations-prisma7` (frozen, never edit), a one-time `prisma db sign` against the baseline
+  for unsigned databases, then `prisma db migrate --no-advance-ref`.
+- **Data access:** `src/prismaClient.js` keeps the Prisma 7 call shapes the routes use
+  (`prisma.session.findMany({ where, select, orderBy })`, `$transaction(async (tx) => …)`,
+  `$queryRawUnsafe`, error codes `P2002`/`P2025`/`P2010`) and translates them to the Prisma 8 query
+  API; unsupported options throw. Raw SQL runs on `pg` with Prisma 7's result types. New code may use
+  the native Prisma 8 client via `prisma.$orm` / `tx.$orm`.
 
 ### Environment Variables
 

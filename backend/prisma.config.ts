@@ -1,8 +1,21 @@
 import 'dotenv/config'
-import { defineConfig, env } from 'prisma/config'
+import { definePrismaConfig } from 'prisma/config'
+import {
+  defineConfig as ormConfig,
+  postgres18,
+  postgresDriver,
+} from '@prisma/orm-postgres/config'
 
-export default defineConfig({
-  schema: 'prisma/schema.prisma',
-  migrations: { path: 'prisma/migrations' },
-  datasource: { url: env('DATABASE_URL') },
+// `prisma contract emit` turns prisma/contract.prisma into src/prisma/contract.json
+// (loaded by the runtime client) and contract.d.ts.
+export default definePrismaConfig({
+  orm: ormConfig({
+    contract: {
+      path: 'prisma/contract.prisma',
+      requiredCapabilities: [...postgres18, ...postgresDriver],
+    },
+    output: 'src/prisma',
+    migrations: { dir: 'prisma/migrations' },
+    db: { connection: process.env['DATABASE_URL']! },
+  }),
 })

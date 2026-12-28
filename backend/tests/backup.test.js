@@ -2,7 +2,7 @@ const { EventEmitter } = require('events');
 const { Writable, PassThrough } = require('stream');
 const { spawn, execFileSync } = require('child_process');
 const { randomUUID } = require('crypto');
-const { createBackupService, REQUIRED_TABLES } = require('../src/backup');
+const { createBackupService, REQUIRED_TABLES, MIGRATE_SCRIPT } = require('../src/backup');
 
 function fakeChild({ stdoutData = '', stderrData = '', code = 0, error = null } = {}) {
   const child = new EventEmitter();
@@ -33,6 +33,9 @@ function fakeResponse() {
 }
 
 const LISTING = REQUIRED_TABLES.map((t, i) => `${100 + i}; 1259 16${i} TABLE public ${t} postgres`).join('\n');
+// An archive taken after the Prisma 8 adoption also holds the contract signature.
+const SIGNED = '300; 1259 300 TABLE prisma signatures postgres';
+const NODE = process.execPath;
 
 describe('Database backup service', () => {
   test('streams a compressed dump with a download filename', async () => {
@@ -68,7 +71,7 @@ describe('Database backup service', () => {
       calls.push([cmd, ...args]);
       if (cmd === 'pg_restore' && args[0] === '--list') return fakeChild({ stdoutData: LISTING });
       if (cmd === 'pg_restore') return fakeChild({ stdoutData: 'restored' });
-      if (cmd === 'npx') return fakeChild({ stdoutData: 'No pending migrations to apply.' });
+      if (cmd === NODE) return fakeChild({ stdoutData: '[migrate] database is up to date' });
       return fakeChild({});
     };
     const prisma = { $disconnect: jest.fn(async () => {}) };
@@ -77,7 +80,7 @@ describe('Database backup service', () => {
     const result = await service.importFrom(Buffer.from('DUMP-BYTES'));
     expect(result.ok).toBe(true);
     expect(result.sizeBytes).toBe(10);
-    expect(result.migrations.output).toContain('No pending migrations');
+    expect(result.migrations.output).toContain('database is up to date');
     expect(prisma.$disconnect).toHaveBeenCalled();
     expect(calls.some(c => c[0] === 'pg_restore' && c.includes('--single-transaction'))).toBe(true);
     expect(service.isBusy()).toBe(false);
@@ -91,15 +94,16 @@ describe('Database backup service', () => {
     const service = createBackupService({ spawnFn, databaseUrl: 'postgres://restore-target' });
 
     expect((await service.importFrom(Buffer.from('DUMP'))).ok).toBe(true);
-    expect(spawnFn.mock.calls.map(([cmd]) => cmd)).toEqual(['pg_restore', 'pg_restore', 'psql', 'npx']);
+    expect(spawnFn.mock.calls.map(([cmd]) => cmd)).toEqual(['pg_restore', 'pg_restore', 'psql', NODE]);
     expect(spawnFn.mock.calls[2][1]).toEqual(expect.arrayContaining([
       '--dbname', 'postgres://restore-target', '--no-psqlrc', 'ON_ERROR_STOP=1',
       expect.stringContaining('TRUNCATE TABLE public."TableBackgroundImage"')
     ]));
+    expect(spawnFn.mock.calls[3][1]).toEqual([MIGRATE_SCRIPT]);
     expect(spawnFn.mock.calls[3][2].env.DATABASE_URL).toBe('postgres://restore-target');
   });
 
-  test('preserves images included in a feature-era archive', async () => {
+  test('drops a live Prisma 8 signature when restoring an archive taken before the adoption', async () => {
     const spawnFn = jest.fn((cmd, args) => {
       if (args[0] === '--list') return fakeChild({ stdoutData: `${LISTING}\n200; 1259 200 TABLE public TableBackgroundImage postgres` });
       return fakeChild({});
@@ -107,12 +111,26 @@ describe('Database backup service', () => {
     const service = createBackupService({ spawnFn, databaseUrl: 'postgres://x' });
 
     expect((await service.importFrom(Buffer.from('DUMP'))).ok).toBe(true);
-    expect(spawnFn.mock.calls.map(([cmd]) => cmd)).toEqual(['pg_restore', 'pg_restore', 'npx']);
+    expect(spawnFn.mock.calls.map(([cmd]) => cmd)).toEqual(['pg_restore', 'pg_restore', 'psql', NODE]);
+    const command = spawnFn.mock.calls[2][1].at(-1);
+    expect(command).toContain('DROP SCHEMA IF EXISTS prisma CASCADE');
+    expect(command).not.toContain('TRUNCATE');
+  });
+
+  test('preserves images included in a feature-era archive', async () => {
+    const spawnFn = jest.fn((cmd, args) => {
+      if (args[0] === '--list') return fakeChild({ stdoutData: `${LISTING}\n${SIGNED}\n200; 1259 200 TABLE public TableBackgroundImage postgres` });
+      return fakeChild({});
+    });
+    const service = createBackupService({ spawnFn, databaseUrl: 'postgres://x' });
+
+    expect((await service.importFrom(Buffer.from('DUMP'))).ok).toBe(true);
+    expect(spawnFn.mock.calls.map(([cmd]) => cmd)).toEqual(['pg_restore', 'pg_restore', NODE]);
   });
 
   test('preserves image data when the archive contains a data-only image entry', async () => {
     const spawnFn = jest.fn((cmd, args) => {
-      if (args[0] === '--list') return fakeChild({ stdoutData: `${LISTING}\n200; 0 200 TABLE DATA public TableBackgroundImage postgres` });
+      if (args[0] === '--list') return fakeChild({ stdoutData: `${LISTING}\n${SIGNED}\n200; 0 200 TABLE DATA public TableBackgroundImage postgres` });
       return fakeChild({});
     });
     const service = createBackupService({ spawnFn, databaseUrl: 'postgres://x' });
@@ -133,7 +151,7 @@ describe('Database backup service', () => {
     const result = await service.importFrom(Buffer.from('DUMP'));
     expect(result).toEqual(expect.objectContaining({ failed: 'restore_failed', message: 'cleanup denied', disconnected: true }));
     expect(result.ok).toBeUndefined();
-    expect(spawnFn.mock.calls.some(([cmd]) => cmd === 'npx')).toBe(false);
+    expect(spawnFn.mock.calls.some(([cmd]) => cmd === NODE)).toBe(false);
     expect(prisma.$disconnect).toHaveBeenCalledTimes(1);
     expect(service.isBusy()).toBe(false);
   });
@@ -141,7 +159,7 @@ describe('Database backup service', () => {
   test('reports migration failures instead of success and releases the Prisma pool', async () => {
     const spawnFn = jest.fn((cmd, args) => {
       if (args[0] === '--list') return fakeChild({ stdoutData: LISTING });
-      if (cmd === 'npx') return fakeChild({ code: 1, stderrData: 'table already exists' });
+      if (cmd === NODE) return fakeChild({ code: 1, stderrData: 'table already exists' });
       return fakeChild({});
     });
     const prisma = { $disconnect: jest.fn(async () => {}) };
@@ -221,7 +239,7 @@ describePostgres('Database backup service with isolated PostgreSQL', () => {
   }
 
   function deploy() {
-    return execFileSync('npx', ['prisma', 'migrate', 'deploy'], {
+    return execFileSync(NODE, [MIGRATE_SCRIPT], {
       env: { ...process.env, DATABASE_URL: databaseUrl },
       encoding: 'utf8'
     });
@@ -231,8 +249,11 @@ describePostgres('Database backup service with isolated PostgreSQL', () => {
     return execFileSync('pg_dump', ['--dbname', databaseUrl, '--format=custom', '--no-owner', '--no-privileges'], { maxBuffer: 16 * 1024 * 1024 });
   }
 
+  // A database from the release before migration 20, which ran Prisma 7: no
+  // Prisma 8 contract signature yet.
   function preFeature({ keepImages = false } = {}) {
-    sql(`ALTER TABLE "TableType" DROP COLUMN "background", DROP COLUMN "background_opacity";
+    sql(`DROP SCHEMA prisma CASCADE;
+      ALTER TABLE "TableType" DROP COLUMN "background", DROP COLUMN "background_opacity";
       DELETE FROM "_prisma_migrations" WHERE migration_name = '${migration}';
       ${keepImages ? '' : 'DROP TABLE "TableBackgroundImage";'}`);
   }

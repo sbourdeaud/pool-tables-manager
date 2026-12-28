@@ -6,14 +6,18 @@
     "start": "node server.js",
     "dev": "node --watch server.js",
     "lint": "eslint . --max-warnings 0",
-    "test": "cross-env NODE_ENV=test jest --runInBand",
-    "prisma:generate": "prisma generate",
-    "prisma:migrate": "prisma migrate dev --name init",
-    "prisma:seed": "node prisma/seed.js"
+    "test": "cross-env NODE_ENV=test NODE_OPTIONS=--experimental-vm-modules jest --runInBand",
+    "prisma:seed": "node prisma/seed.js",
+    "prisma:emit": "prisma contract emit",
+    "prisma:plan": "prisma migration plan",
+    "prisma:migrate": "prisma db migrate"
   },
   "dependencies": {
-    "@prisma/adapter-pg": "^7.10.1",
-    "@prisma/client": "^7.10.1",
+    "@prisma/orm-family-sql": "^8.0.1",
+    "@prisma/orm-framework": "^8.0.1",
+    "@prisma/orm-postgres": "^8.0.1",
+    "@prisma/orm-target-postgres": "^8.0.1",
+    "@prisma/orm-toolchain": "^8.0.1",
     "bcryptjs": "^3.0.3",
     "connect-pg-simple": "^10.0.0",
     "cors": "^2.8.6",
@@ -24,16 +28,19 @@
     "express-session": "^1.19.0",
     "nodemailer": "^11.4.1",
     "openid-client": "^6.9.1",
-    "prisma": "^7.10.1",
+    "pg": "^8.23.1",
+    "prisma": "^8.0.1",
     "sharp": "^0.35.6",
-    "stripe": "^23.4.0"
+    "stripe": "^23.4.0",
+    "temporal-polyfill": "^1.0.9"
   },
   "overrides": {
     "deepmerge-ts": "^8.0.0",
     "effect": "^3.22.1",
     "minimatch": "^11.0.8",
     "glob": "^14.0.6",
-    "mysql2": "^3.25.0"
+    "mysql2": "^3.25.0",
+    "tar": "^8.2.3"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

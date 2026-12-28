@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1
 
-# ---- Dependencies + Prisma client (build stage) ------------------------------
-FROM node:22.23.4-alpine AS deps
+# ---- Dependencies + Prisma contract check (build stage) ----------------------
+FROM node:24.24.0-alpine AS deps
 WORKDIR /app
 
 COPY package.json package-lock.json ./
@@ -12,20 +12,25 @@ RUN npm ci --omit=dev \
     && npm cache clean --force \
     && find node_modules -name '*.map' -type f -delete
 
-# Prisma 7 reads the datasource URL from prisma.config.ts (env resolves eagerly),
-# so generation needs DATABASE_URL set — it does not connect at build time.
+# Prisma 8 has no client generation: the runtime reads the committed contract
+# (src/prisma/contract.json). Check that it matches prisma/contract.prisma.
 COPY prisma ./prisma
 COPY prisma.config.ts ./
-RUN DATABASE_URL="postgres://build:build@localhost:5432/build" ./node_modules/.bin/prisma generate
+COPY src/prisma ./src/prisma
+RUN cp src/prisma/contract.json /tmp/committed-contract.json \
+    && DATABASE_URL="postgres://build:build@localhost:5432/build" PRISMA_DISABLE_TELEMETRY=1 ./node_modules/.bin/prisma contract emit --no-interactive >/dev/null \
+    && cmp src/prisma/contract.json /tmp/committed-contract.json \
+    && rm /tmp/committed-contract.json
 
 # ---- Runtime ------------------------------------------------------------------
-FROM node:22.23.4-alpine AS runtime
+FROM node:24.24.0-alpine AS runtime
 ENV NODE_ENV=production
+# The Prisma CLI runs at startup (migrations); keep it from sending usage data.
+ENV PRISMA_DISABLE_TELEMETRY=1
 WORKDIR /app
 
-# bash for the entrypoint; openssl libraries for Prisma's schema engine
-# (Prisma 7 has no Rust query engine, but `migrate deploy` uses the schema engine).
-RUN apk add --no-cache bash openssl postgresql-client
+# bash for the entrypoint; PostgreSQL client tools for database backup/restore.
+RUN apk add --no-cache bash postgresql-client
 
 COPY --from=deps /app/node_modules ./node_modules
 COPY --from=deps /app/prisma.config.ts ./
