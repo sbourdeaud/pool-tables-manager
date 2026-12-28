@@ -56,8 +56,10 @@ done
 for route in / /table1 /status; do
   curl --fail --silent --show-error "$base$route" | grep -qi '<!doctype html>'
 done
-# Startup must have applied every migration, not merely opened the HTTP port.
-docker exec "$app" ./node_modules/.bin/prisma migrate status
+# Startup must have applied every migration and signed the database, not merely
+# opened the HTTP port: Prisma 8's `db verify` fails on an unsigned database or a
+# schema that differs from the contract (`migration status` exits 0 either way).
+docker exec "$app" sh -c './node_modules/.bin/prisma db verify --db "$DATABASE_URL" --no-interactive'
 # The three entries and their referenced scripts must be present; the JS must carry
 # the resolved source revision rather than metadata from the workflow's default branch.
 docker exec -e "EXPECTED_COMMIT=$commit" "$app" node -e '
