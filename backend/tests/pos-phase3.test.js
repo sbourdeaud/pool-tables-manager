@@ -43,7 +43,7 @@ describe('POS phase 3: credit notes, reconciliation, day close, CSV', () => {
     expect(res.status).toBe(200);
     expect(res.body.creditNote).toBeTruthy();
     expect(res.body.creditNote.number).toBe(1);
-    expect(res.body.creditNote.year).toBe(2026);
+    expect(res.body.creditNote.year).toBe(new Date().getFullYear());
     expect(res.body.creditNote.totalTtcCents).toBe(600);
     // 600 split evenly across 20% and 10% buckets: VAT 50 + 27 = 77
     expect(res.body.creditNote.vatCents).toBe(77);
